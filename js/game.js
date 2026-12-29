@@ -15,7 +15,14 @@
       this.viewport = { width: 1, height: 1, dpr: 1 };
       this.cove = new Halcyon.Cove(config);
       this.player = new Halcyon.Player(config);
-      this.nodes = new Halcyon.NodeManager(config);
+      this.audio = Halcyon.AudioManager ? new Halcyon.AudioManager(config) : null;
+      this.nodes = new Halcyon.NodeManager(config, {
+        onNodeAligned: () => {
+          if (this.audio) {
+            this.audio.playAlignChime();
+          }
+        },
+      });
       this.bearings = new Halcyon.BearingSystem(config);
       this.stars = [];
       this.shootingStar = null;
@@ -208,7 +215,11 @@
 
       if (isPlaying) {
         if (!this.nodes.isInteracting()) {
+          const wasDashing = this.player.isDashing;
           this.player.update(dt, this.cove, this.viewport);
+          if (!wasDashing && this.player.isDashing && this.audio) {
+            this.audio.playDashWhoosh();
+          }
         } else {
           this.player.vx = 0;
           this.player.vy = 0;
@@ -216,7 +227,11 @@
           this.player.speedRatio = 0;
         }
         const pos = this.player.getPosition(this.viewport.width, this.viewport.height);
+        const beforeAngles = this.nodes.nodes.map((n) => n.angleDeg);
         this.nodes.update(dt, pos, this.viewport);
+        if (this.audio && this.nodes.nodes.some((n, idx) => Math.abs(n.angleDeg - beforeAngles[idx]) > 0.1)) {
+          this.audio.playRingTick();
+        }
 
         const bearingSummary = this.bearings.compute(this.nodes, this.viewport);
         if (bearingSummary.triangulated && this.dawnRemaining > 0) {

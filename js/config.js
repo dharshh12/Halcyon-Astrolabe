@@ -6,8 +6,8 @@
   Halcyon.CONFIG = Object.freeze({
     title: "Halcyon Astrolabe",
     subtitle: "Chart the quiet tides beneath the stars",
-    version: "0.22.0",
-    phase: "Phase 22 · Level 2 Win and Lose",
+    version: "0.23.0",
+    phase: "Phase 23 · Audio and Effects",
     canvasId: "game-canvas",
     statusReadoutId: "status-readout",
     errorBannerId: "error-banner",

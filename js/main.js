@@ -84,6 +84,7 @@
       btnGameoverMenu: document.getElementById("btn-gameover-menu"),
       btnGameoverRetry: document.getElementById("btn-gameover-retry"),
       btnPause: document.getElementById("btn-pause"),
+      btnSound: document.getElementById("btn-sound"),
       btnReturnMenu: document.getElementById("btn-return-menu"),
       triProgressText: document.getElementById("tri-progress-text"),
       triProgressBar: document.getElementById("tri-progress-bar"),
@@ -401,13 +402,26 @@
       },
     });
 
+    function syncSoundButton() {
+      if (!ui.btnSound || !game.audio) {
+        return;
+      }
+      const on = game.audio.isEnabled();
+      ui.btnSound.textContent = on ? "Sound: On" : "Sound: Off";
+      ui.btnSound.setAttribute("aria-pressed", String(on));
+    }
+
     function startPlay() {
       lastFocusedMenuBtn = ui.btnPlay;
+      if (game.audio) {
+        game.audio.unlock();
+      }
       if (engine) {
         engine.setPaused(false);
       }
       game.setState(states.PLAYING);
       syncPauseLabel();
+      syncSoundButton();
     }
 
     function openHowToPlay() {
@@ -501,6 +515,14 @@
         syncPauseLabel();
       }
     });
+    if (ui.btnSound) {
+      ui.btnSound.addEventListener("click", () => {
+        if (game.audio) {
+          game.audio.toggle();
+          syncSoundButton();
+        }
+      });
+    }
     ui.btnReturnMenu.addEventListener("click", returnToMenu);
 
     engine = new Halcyon.Engine({
