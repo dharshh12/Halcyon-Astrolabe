@@ -55,6 +55,12 @@
       statusVela: document.getElementById("status-vela"),
       bearingRowAltair: document.getElementById("bearing-row-altair"),
       bearingAltair: document.getElementById("bearing-altair"),
+      batteryPanel: document.getElementById("battery-panel"),
+      batteryAText: document.getElementById("battery-a-text"),
+      batteryBText: document.getElementById("battery-b-text"),
+      batteryAFill: document.getElementById("battery-a-fill"),
+      batteryBFill: document.getElementById("battery-b-fill"),
+      batteryHint: document.getElementById("battery-hint"),
       phaseLabel: document.getElementById("phase-label"),
       exitMessage: document.getElementById("exit-message"),
       completeTime: document.getElementById("complete-time"),
@@ -279,6 +285,33 @@
         if (ui.dawnReadout && typeof meta.dawnRemaining === "number") {
           ui.dawnReadout.textContent = `Dawn · ${formatElapsed(meta.dawnRemaining)}`;
           ui.dawnReadout.classList.toggle("dawn-readout--urgent", meta.dawnRemaining <= 20);
+        }
+        if (ui.batteryPanel && meta.batteryState) {
+          const b = meta.batteryState;
+          ui.batteryPanel.hidden = !b.enabled;
+          if (b.enabled) {
+            if (ui.batteryAText) {
+              ui.batteryAText.textContent = `${b.pctA}%`;
+            }
+            if (ui.batteryBText) {
+              ui.batteryBText.textContent = `${b.pctB}%`;
+            }
+            if (ui.batteryAFill) {
+              ui.batteryAFill.style.width = `${b.pctA}%`;
+              ui.batteryAFill.classList.toggle("battery-fill--low", b.pctA < 25);
+            }
+            if (ui.batteryBFill) {
+              ui.batteryBFill.style.width = `${b.pctB}%`;
+              ui.batteryBFill.classList.toggle("battery-fill--low", b.pctB < 25);
+            }
+            if (ui.batteryHint) {
+              ui.batteryHint.textContent = b.isDashing
+                ? "Dashing!"
+                : b.canDash
+                  ? "Hold Shift while moving to Dash"
+                  : "Recharging — insufficient energy";
+            }
+          }
         }
       },
       onTogglePause() {

@@ -6,8 +6,8 @@
   Halcyon.CONFIG = Object.freeze({
     title: "Halcyon Astrolabe",
     subtitle: "Chart the quiet tides beneath the stars",
-    version: "0.15.0",
-    phase: "Phase 15 · Advanced Astrolabe Nodes",
+    version: "0.16.0",
+    phase: "Phase 16 · Dual Battery System",
     canvasId: "game-canvas",
     statusReadoutId: "status-readout",
     errorBannerId: "error-banner",
@@ -155,6 +155,7 @@
       spawnX: 0.5,
       spawnY: 0.845,
       speed: 205, // logical pixels per second
+      dashSpeed: 390,
       accel: 1750,
       friction: 1400,
       radius: 13,
@@ -163,6 +164,14 @@
       minXMargin: 0.055,
       maxXMargin: 0.945,
       minYBottomMargin: 0.945,
+      battery: Object.freeze({
+        max: 100,
+        minToDash: 15,
+        drainA: 34, // per second while dashing
+        drainB: 26, // per second while dashing
+        rechargeA: 12, // per second while not dashing
+        rechargeB: 9,
+      }),
     }),
     astrolabe: Object.freeze({
       outerSpeed: 0.06,

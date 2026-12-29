@@ -137,6 +137,7 @@
       this.currentLevel = levelNum === 2 && this.level2Unlocked ? 2 : 1;
       this.cove.setLevel(this.currentLevel);
       this.nodes.setLevel(this.currentLevel);
+      this.player.setDashEnabled(this.currentLevel === 2);
       this.playTime = 0;
       this.dawnRemaining = this.currentLevel === 2
         ? this.config.level2.dawnDurationSec
@@ -287,6 +288,7 @@
           dawnRemaining: this.dawnRemaining,
           nodeSummary: this.nodes.getSummary(),
           bearingSummary: this.bearings.compute(this.nodes, this.viewport),
+          batteryState: this.player.getBatteryState(),
         });
       }
     }

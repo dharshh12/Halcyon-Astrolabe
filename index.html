@@ -85,7 +85,7 @@
             </button>
           </nav>
 
-          <p class="menu-footer-note">Phase 15 &middot; v0.15.0</p>
+          <p class="menu-footer-note">Phase 16 &middot; v0.16.0</p>
         </div>
       </section>
 
@@ -260,6 +260,29 @@
             <button id="btn-return-menu" class="hud-btn" type="button">Menu</button>
           </div>
         </header>
+
+        <!-- Dual Battery Panel (Level 2) -->
+        <aside class="battery-panel" id="battery-panel" aria-label="Dual Dash Batteries" hidden>
+          <div class="battery-row">
+            <div class="battery-meta">
+              <span class="battery-label">Tide Cell</span>
+              <span class="battery-pct" id="battery-a-text">100%</span>
+            </div>
+            <div class="battery-bar">
+              <div class="battery-fill battery-fill--tide" id="battery-a-fill" style="width: 100%;"></div>
+            </div>
+          </div>
+          <div class="battery-row">
+            <div class="battery-meta">
+              <span class="battery-label">Star Cell</span>
+              <span class="battery-pct" id="battery-b-text">100%</span>
+            </div>
+            <div class="battery-bar">
+              <div class="battery-fill battery-fill--star" id="battery-b-fill" style="width: 100%;"></div>
+            </div>
+          </div>
+          <p class="battery-hint" id="battery-hint">Hold Shift while moving to Dash</p>
+        </aside>
 
         <aside class="bearing-panel" id="bearing-panel" aria-label="Star Bearing and Triangulation Progress">
           <div class="bearing-header">

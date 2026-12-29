@@ -33,6 +33,32 @@
       this.stepTimer = 0;
       this.stepSide = 1;
       this.footprints = [];
+      this.dashEnabled = false;
+      this.dashRequested = false;
+      this.isDashing = false;
+      this.batteryA = config.player.battery.max;
+      this.batteryB = config.player.battery.max;
+    }
+
+    setDashEnabled(enabled) {
+      this.dashEnabled = Boolean(enabled);
+      if (!this.dashEnabled) {
+        this.isDashing = false;
+        this.dashRequested = false;
+      }
+    }
+
+    getBatteryState() {
+      const max = this.config.player.battery.max;
+      return {
+        enabled: this.dashEnabled,
+        isDashing: this.isDashing,
+        batteryA: Math.round(this.batteryA),
+        batteryB: Math.round(this.batteryB),
+        pctA: Math.round((this.batteryA / max) * 100),
+        pctB: Math.round((this.batteryB / max) * 100),
+        canDash: this.dashEnabled && this.batteryA >= this.config.player.battery.minToDash && this.batteryB >= this.config.player.battery.minToDash,
+      };
     }
 
     reset() {
@@ -48,14 +74,24 @@
       this.speedRatio = 0;
       this.stepTimer = 0;
       this.footprints = [];
+      this.isDashing = false;
+      this.dashRequested = false;
+      this.batteryA = this.config.player.battery.max;
+      this.batteryB = this.config.player.battery.max;
       this.clearInput();
     }
 
     clearInput() {
       this.keys.clear();
+      this.dashRequested = false;
+      this.isDashing = false;
     }
 
     handleKeyDown(event) {
+      if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
+        this.dashRequested = true;
+        return false;
+      }
       if (!MOVE_CODES.has(event.code)) {
         return false;
       }
@@ -67,6 +103,11 @@
     }
 
     handleKeyUp(event) {
+      if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
+        this.dashRequested = false;
+        this.isDashing = false;
+        return false;
+      }
       if (!MOVE_CODES.has(event.code)) {
         return false;
       }
@@ -117,9 +158,30 @@
       const { ix, iy } = this.getMoveInput();
       const hasInput = ix !== 0 || iy !== 0;
 
+      // Dual battery dash logic (Level 2)
+      const bat = cfg.battery;
+      const wantsDash = this.dashEnabled && this.dashRequested && hasInput;
+      const hasMinEnergy = this.batteryA >= bat.minToDash && this.batteryB >= bat.minToDash;
+      if (wantsDash && (this.isDashing ? this.batteryA > 0 && this.batteryB > 0 : hasMinEnergy)) {
+        this.isDashing = true;
+        this.batteryA = Math.max(0, this.batteryA - bat.drainA * dt);
+        this.batteryB = Math.max(0, this.batteryB - bat.drainB * dt);
+        if (this.batteryA <= 0 || this.batteryB <= 0) {
+          this.isDashing = false;
+        }
+      } else {
+        this.isDashing = false;
+        if (this.dashEnabled) {
+          this.batteryA = Math.min(bat.max, this.batteryA + bat.rechargeA * dt);
+          this.batteryB = Math.min(bat.max, this.batteryB + bat.rechargeB * dt);
+        }
+      }
+
+      const moveSpeed = this.isDashing ? cfg.dashSpeed : cfg.speed;
+
       if (hasInput) {
-        const targetVx = ix * cfg.speed;
-        const targetVy = iy * cfg.speed;
+        const targetVx = ix * moveSpeed;
+        const targetVy = iy * moveSpeed;
         const dvx = targetVx - this.vx;
         const dvy = targetVy - this.vy;
         const dvLen = Math.hypot(dvx, dvy);
