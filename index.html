@@ -85,7 +85,7 @@
             </button>
           </nav>
 
-          <p class="menu-footer-note">Phase 7 &middot; v0.7.0</p>
+          <p class="menu-footer-note">Phase 8 &middot; v0.8.0</p>
         </div>
       </section>
 
@@ -188,6 +188,30 @@
           </div>
         </header>
 
+        <aside class="bearing-panel" id="bearing-panel" aria-label="Star Bearing and Triangulation Progress">
+          <div class="bearing-header">
+            <span class="bearing-title">Star Bearing</span>
+            <span class="bearing-pct" id="tri-progress-text">0%</span>
+          </div>
+          <div class="bearing-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="tri-progress-bar">
+            <div class="bearing-bar-fill" id="tri-progress-fill" style="width: 0%;"></div>
+          </div>
+          <div class="bearing-rows">
+            <div class="bearing-row">
+              <span class="bearing-label">Lyra</span>
+              <span class="bearing-value" id="bearing-lyra">—</span>
+            </div>
+            <div class="bearing-row">
+              <span class="bearing-label">Vela</span>
+              <span class="bearing-value" id="bearing-vela">—</span>
+            </div>
+            <div class="bearing-row bearing-row--fix">
+              <span class="bearing-label">Fix</span>
+              <span class="bearing-value" id="bearing-fix">Pending</span>
+            </div>
+          </div>
+        </aside>
+
         <footer class="hud-bottom">
           <span class="status-readout" id="status-readout">Running&hellip;</span>
           <span class="controls-hint">WASD: Move &middot; E: Interact &middot; Esc: Exit / Menu &middot; Space: Pause</span>
@@ -208,6 +232,7 @@
     <script src="js/cove.js" defer></script>
     <script src="js/player.js" defer></script>
     <script src="js/nodes.js" defer></script>
+    <script src="js/bearings.js" defer></script>
     <script src="js/engine.js" defer></script>
     <script src="js/game.js" defer></script>
     <script src="js/main.js" defer></script>

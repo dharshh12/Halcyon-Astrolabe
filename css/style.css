@@ -466,6 +466,90 @@ body {
   backdrop-filter: blur(8px);
 }
 
+/* Star Bearing & Triangulation Panel */
+.bearing-panel {
+  position: absolute;
+  top: 62px;
+  right: 18px;
+  width: 214px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--glass-bg);
+  border: 1px solid rgba(124, 230, 244, 0.28);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 28px rgba(0, 4, 14, 0.35);
+}
+
+.bearing-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.bearing-title {
+  font-family: var(--font-serif);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brass-bright);
+}
+
+.bearing-pct {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #9eeeff;
+}
+
+.bearing-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(154, 198, 232, 0.16);
+  overflow: hidden;
+  margin-bottom: 9px;
+}
+
+.bearing-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7ce6f4 0%, #9ef0be 100%);
+  transition: width 0.22s ease;
+}
+
+.bearing-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bearing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+
+.bearing-label {
+  color: var(--text-muted);
+}
+
+.bearing-value {
+  color: var(--text-primary);
+}
+
+.bearing-value--aligned {
+  color: #b4f8cf;
+}
+
+.bearing-row--fix {
+  margin-top: 3px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(154, 198, 232, 0.16);
+}
+
 /* Error Banner */
 .error-banner {
   position: absolute;

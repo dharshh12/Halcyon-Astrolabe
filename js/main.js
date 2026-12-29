@@ -56,7 +56,42 @@
       btnExitReturn: document.getElementById("btn-exit-return"),
       btnPause: document.getElementById("btn-pause"),
       btnReturnMenu: document.getElementById("btn-return-menu"),
+      triProgressText: document.getElementById("tri-progress-text"),
+      triProgressBar: document.getElementById("tri-progress-bar"),
+      triProgressFill: document.getElementById("tri-progress-fill"),
+      bearingLyra: document.getElementById("bearing-lyra"),
+      bearingVela: document.getElementById("bearing-vela"),
+      bearingFix: document.getElementById("bearing-fix"),
     };
+
+    function updateBearingHud(summary) {
+      if (!summary || !ui.triProgressText) {
+        return;
+      }
+      const pct = summary.progressPct;
+      ui.triProgressText.textContent = summary.triangulated ? "100% · Fixed" : `${pct}%`;
+      if (ui.triProgressBar) {
+        ui.triProgressBar.setAttribute("aria-valuenow", String(pct));
+      }
+      if (ui.triProgressFill) {
+        ui.triProgressFill.style.width = `${pct}%`;
+      }
+
+      const lyra = summary.bearings.find((b) => b.id === "lyra");
+      const vela = summary.bearings.find((b) => b.id === "vela");
+      if (ui.bearingLyra && lyra) {
+        ui.bearingLyra.textContent = lyra.aligned ? `${lyra.target} ✓` : `${lyra.current} → ${lyra.target}`;
+        ui.bearingLyra.classList.toggle("bearing-value--aligned", lyra.aligned);
+      }
+      if (ui.bearingVela && vela) {
+        ui.bearingVela.textContent = vela.aligned ? `${vela.target} ✓` : `${vela.current} → ${vela.target}`;
+        ui.bearingVela.classList.toggle("bearing-value--aligned", vela.aligned);
+      }
+      if (ui.bearingFix) {
+        ui.bearingFix.textContent = summary.triangulated ? summary.fixBearing : "Pending";
+        ui.bearingFix.classList.toggle("bearing-value--aligned", summary.triangulated);
+      }
+    }
 
     let engine = null;
     let lastFocusedMenuBtn = ui.btnPlay;
@@ -127,6 +162,9 @@
               ? `Level 1 · ${meta.nodeSummary.alignedCount}/${meta.nodeSummary.total} Aligned`
               : `Level 1 · ${meta.nodeSummary.alignedCount}/${meta.nodeSummary.total} Nodes`;
           }
+        }
+        if (meta.bearingSummary) {
+          updateBearingHud(meta.bearingSummary);
         }
       },
       onTogglePause() {

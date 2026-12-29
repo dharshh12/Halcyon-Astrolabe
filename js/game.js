@@ -16,6 +16,7 @@
       this.cove = new Halcyon.Cove(config);
       this.player = new Halcyon.Player(config);
       this.nodes = new Halcyon.NodeManager(config);
+      this.bearings = new Halcyon.BearingSystem(config);
       this.stars = [];
       this.shootingStar = null;
       this.nextShootingStarIn = 4.2;
@@ -96,6 +97,10 @@
 
     getNodeSummary() {
       return this.nodes.getSummary();
+    }
+
+    getBearingSummary() {
+      return this.bearings.compute(this.nodes, this.viewport);
     }
 
     getPlayerState() {
@@ -184,6 +189,7 @@
       }
 
       if (this.state === this.config.states.PLAYING) {
+        this.bearings.render(ctx, this.nodes, this.viewport, meta.elapsedTime);
         this.nodes.render(ctx, width, height, meta.elapsedTime);
         this.player.render(ctx, width, height, meta.elapsedTime, meta.paused);
       }
@@ -196,6 +202,7 @@
           state: this.state,
           playTime: this.playTime,
           nodeSummary: this.nodes.getSummary(),
+          bearingSummary: this.bearings.compute(this.nodes, this.viewport),
         });
       }
     }
