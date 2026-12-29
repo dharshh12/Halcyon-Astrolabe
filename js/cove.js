@@ -537,6 +537,41 @@
     }
 
     /**
+     * Returns solid platform and pier deck AABBs that block the player from
+     * passing through raised structures or cliff ledges.
+     */
+    getSolidPlatforms(width, height) {
+      const deckY = height * 0.542;
+      const lanternX = width * 0.245;
+      return [
+        // Western timber mooring pier & lantern piling
+        {
+          id: "west-pier",
+          x: width * 0.19,
+          y: deckY - 6,
+          w: lanternX + 14 - width * 0.19,
+          h: 34,
+        },
+        // Western rocky headland wall edge
+        {
+          id: "west-cliff",
+          x: 0,
+          y: height * 0.21,
+          w: width * 0.055,
+          h: height * 0.51,
+        },
+        // Eastern rocky headland wall edge
+        {
+          id: "east-cliff",
+          x: width * 0.945,
+          y: height * 0.195,
+          w: width * 0.055,
+          h: height * 0.515,
+        },
+      ];
+    }
+
+    /**
      * Computes playable shoreline bounds clamped safely inside the viewport.
      */
     getPlayableBounds(x, width, height, radius) {

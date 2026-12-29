@@ -150,22 +150,60 @@
       let px = this.nx * width + this.vx * dt;
       let py = this.ny * height + this.vy * dt;
 
-      // Clamp to playable cove bounds & resolve boulder collisions smoothly
+      // Clamp to playable cove bounds & resolve boulder + platform collisions smoothly
       px = this._clampX(px, cove, width, height, cfg.radius);
       py = this._clampY(px, py, cove, width, height, cfg.radius);
 
       const obstacles = cove.getSolidObstacles(width, height);
+      const platforms = typeof cove.getSolidPlatforms === "function" ? cove.getSolidPlatforms(width, height) : [];
+      let blockedX = false;
+      let blockedY = false;
+
       for (let pass = 0; pass < 2; pass += 1) {
         for (let i = 0; i < obstacles.length; i += 1) {
           const pushed = this._resolveEllipse(px, py, cfg.radius, obstacles[i]);
           if (pushed.hit) {
+            if (Math.abs(pushed.x - px) > 0.01) {
+              blockedX = true;
+            }
+            if (Math.abs(pushed.y - py) > 0.01) {
+              blockedY = true;
+            }
+            px = pushed.x;
+            py = pushed.y;
+          }
+        }
+        for (let i = 0; i < platforms.length; i += 1) {
+          const pushed = this._resolveRect(px, py, cfg.radius, platforms[i]);
+          if (pushed.hit) {
+            if (Math.abs(pushed.x - px) > 0.01) {
+              blockedX = true;
+            }
+            if (Math.abs(pushed.y - py) > 0.01) {
+              blockedY = true;
+            }
             px = pushed.x;
             py = pushed.y;
           }
         }
         // Re-clamp strictly inside cove boundaries after obstacle push-out
-        px = this._clampX(px, cove, width, height, cfg.radius);
-        py = this._clampY(px, py, cove, width, height, cfg.radius);
+        const cx = this._clampX(px, cove, width, height, cfg.radius);
+        const cy = this._clampY(cx, py, cove, width, height, cfg.radius);
+        if (Math.abs(cx - px) > 0.01) {
+          blockedX = true;
+        }
+        if (Math.abs(cy - py) > 0.01) {
+          blockedY = true;
+        }
+        px = cx;
+        py = cy;
+      }
+
+      if (blockedX) {
+        this.vx *= 0.25;
+      }
+      if (blockedY) {
+        this.vy *= 0.25;
       }
 
       // Detect actual displacement to prevent animating against a wall
@@ -258,6 +296,46 @@
         x: obs.x + dx * push,
         y: obs.y + dy * push,
       };
+    }
+
+    _resolveRect(px, py, radius, rect) {
+      const closestX = Halcyon.utils.clamp(px, rect.x, rect.x + rect.w);
+      const closestY = Halcyon.utils.clamp(py, rect.y, rect.y + rect.h);
+      const dx = px - closestX;
+      const dy = py - closestY;
+      const distSq = dx * dx + dy * dy;
+
+      if (distSq >= radius * radius) {
+        return { hit: false, x: px, y: py };
+      }
+
+      const dist = Math.sqrt(distSq);
+      if (dist > 0.0001) {
+        const push = (radius - dist) / dist;
+        return {
+          hit: true,
+          x: px + dx * push,
+          y: py + dy * push,
+        };
+      }
+
+      // Circle center is inside the rectangle — push out along shallowest axis
+      const leftPen = px - rect.x;
+      const rightPen = rect.x + rect.w - px;
+      const topPen = py - rect.y;
+      const bottomPen = rect.y + rect.h - py;
+      const minPen = Math.min(leftPen, rightPen, topPen, bottomPen);
+
+      if (minPen === leftPen) {
+        return { hit: true, x: rect.x - radius, y: py };
+      }
+      if (minPen === rightPen) {
+        return { hit: true, x: rect.x + rect.w + radius, y: py };
+      }
+      if (minPen === topPen) {
+        return { hit: true, x: px, y: rect.y - radius };
+      }
+      return { hit: true, x: px, y: rect.y + rect.h + radius };
     }
 
     render(ctx, width, height, elapsedTime, paused) {
