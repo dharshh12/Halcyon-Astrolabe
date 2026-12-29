@@ -16,6 +16,29 @@
       this.clouds = [];
       this.pebbles = [];
       this.seaMotes = [];
+      this.eddySpecs = [
+        {
+          id: "west-eddy",
+          x1: 0.34,
+          y1: 0.805,
+          x2: 0.45,
+          y2: 0.845,
+          radius: 0.026,
+          speed: 0.48,
+          phase: 0,
+        },
+        {
+          id: "east-eddy",
+          x1: 0.56,
+          y1: 0.845,
+          x2: 0.675,
+          y2: 0.8,
+          radius: 0.026,
+          speed: 0.42,
+          phase: Math.PI * 0.75,
+        },
+      ];
+      this.eddyTime = 0;
       this.level1Tidepools = [
         { id: "west", cx: 0.165, cy: 0.745, rx: 0.072, ry: 0.036, rot: -0.1, tint: "cool", phase: 0.2 },
         { id: "inner-west", cx: 0.31, cy: 0.825, rx: 0.056, ry: 0.026, rot: 0.06, tint: "lantern", phase: 1.7 },
@@ -146,6 +169,33 @@
           mote.x = 0.8;
         }
       }
+
+      if (this.level === 2) {
+        this.eddyTime += dt;
+      }
+    }
+
+    getActiveEddies(width, height) {
+      if (this.level !== 2) {
+        return [];
+      }
+      const list = [];
+      for (let i = 0; i < this.eddySpecs.length; i += 1) {
+        const spec = this.eddySpecs[i];
+        const t = 0.5 + 0.5 * Math.sin(this.eddyTime * spec.speed + spec.phase);
+        const swell = 0.82 + 0.18 * Math.sin(this.eddyTime * 2.1 + spec.phase);
+        list.push({
+          id: spec.id,
+          x: (spec.x1 + (spec.x2 - spec.x1) * t) * width,
+          y: (spec.y1 + (spec.y2 - spec.y1) * t) * height,
+          r: Math.min(width, height) * spec.radius * swell,
+          x1: spec.x1 * width,
+          y1: spec.y1 * height,
+          x2: spec.x2 * width,
+          y2: spec.y2 * height,
+        });
+      }
+      return list;
     }
 
     /**
@@ -209,6 +259,7 @@
       if (this.level === 2) {
         this._renderLevel2Platforms(ctx, width, height);
         this._renderMovingWaterCurrents(ctx, width, height, elapsedTime);
+        this._renderShoreEddies(ctx, width, height, elapsedTime);
       }
       this._renderRocks(ctx, width, height, elapsedTime, moonPos, lanternPos);
       this._renderSeaMotes(ctx, width, height, elapsedTime);
@@ -284,6 +335,50 @@
         ctx.beginPath();
         ctx.arc(0, 0, rx, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    _renderShoreEddies(ctx, width, height, elapsedTime) {
+      const eddies = this.getActiveEddies(width, height);
+      for (let i = 0; i < eddies.length; i += 1) {
+        const e = eddies[i];
+        const pulse = 0.5 + 0.5 * Math.sin(elapsedTime * 5.0 + i * 2.1);
+
+        // Predefined patrol route warning line
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 168, 128, 0.22)";
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.moveTo(e.x1, e.y1);
+        ctx.lineTo(e.x2, e.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Warning glow halo
+        const halo = ctx.createRadialGradient(e.x, e.y, e.r * 0.15, e.x, e.y, e.r * 1.45);
+        halo.addColorStop(0, "rgba(124, 230, 244, 0.42)");
+        halo.addColorStop(0.55, `rgba(255, 152, 118, ${0.18 + pulse * 0.14})`);
+        halo.addColorStop(1, "rgba(255, 152, 118, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Swirling receding vortex rings
+        ctx.translate(e.x, e.y);
+        ctx.rotate(elapsedTime * (i % 2 === 0 ? 3.2 : -3.2));
+        for (let ring = 0; ring < 3; ring += 1) {
+          const rr = e.r * (0.34 + ring * 0.3);
+          ctx.strokeStyle = ring === 2
+            ? `rgba(255, 168, 128, ${0.55 + pulse * 0.35})`
+            : `rgba(124, 230, 244, ${0.72 - ring * 0.18})`;
+          ctx.lineWidth = 2 - ring * 0.3;
+          ctx.beginPath();
+          ctx.arc(0, 0, rr, ring * 1.2, ring * 1.2 + Math.PI * 1.35);
+          ctx.stroke();
+        }
         ctx.restore();
       }
     }
@@ -655,6 +750,50 @@
       }
     }
 
+    _renderShoreEddies(ctx, width, height, elapsedTime) {
+      const eddies = this.getActiveEddies(width, height);
+      for (let i = 0; i < eddies.length; i += 1) {
+        const e = eddies[i];
+        const pulse = 0.5 + 0.5 * Math.sin(elapsedTime * 5.0 + i * 2.1);
+
+        // Predefined patrol route warning line
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 168, 128, 0.22)";
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.moveTo(e.x1, e.y1);
+        ctx.lineTo(e.x2, e.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Warning glow halo
+        const halo = ctx.createRadialGradient(e.x, e.y, e.r * 0.15, e.x, e.y, e.r * 1.45);
+        halo.addColorStop(0, "rgba(124, 230, 244, 0.42)");
+        halo.addColorStop(0.55, `rgba(255, 152, 118, ${0.18 + pulse * 0.14})`);
+        halo.addColorStop(1, "rgba(255, 152, 118, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Swirling receding vortex rings
+        ctx.translate(e.x, e.y);
+        ctx.rotate(elapsedTime * (i % 2 === 0 ? 3.2 : -3.2));
+        for (let ring = 0; ring < 3; ring += 1) {
+          const rr = e.r * (0.34 + ring * 0.3);
+          ctx.strokeStyle = ring === 2
+            ? `rgba(255, 168, 128, ${0.55 + pulse * 0.35})`
+            : `rgba(124, 230, 244, ${0.72 - ring * 0.18})`;
+          ctx.lineWidth = 2 - ring * 0.3;
+          ctx.beginPath();
+          ctx.arc(0, 0, rr, ring * 1.2, ring * 1.2 + Math.PI * 1.35);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
     _renderMovingWaterCurrents(ctx, width, height, elapsedTime) {
       const eddies = [
         { cx: width * 0.39, cy: height * 0.595, r: 28, speed: 1.4, dir: 1 },
@@ -675,6 +814,50 @@
           ctx.lineWidth = 1.6 - ring * 0.3;
           ctx.beginPath();
           ctx.arc(0, 0, rr, ring * 1.1, ring * 1.1 + Math.PI * 1.25);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    _renderShoreEddies(ctx, width, height, elapsedTime) {
+      const eddies = this.getActiveEddies(width, height);
+      for (let i = 0; i < eddies.length; i += 1) {
+        const e = eddies[i];
+        const pulse = 0.5 + 0.5 * Math.sin(elapsedTime * 5.0 + i * 2.1);
+
+        // Predefined patrol route warning line
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 168, 128, 0.22)";
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.moveTo(e.x1, e.y1);
+        ctx.lineTo(e.x2, e.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Warning glow halo
+        const halo = ctx.createRadialGradient(e.x, e.y, e.r * 0.15, e.x, e.y, e.r * 1.45);
+        halo.addColorStop(0, "rgba(124, 230, 244, 0.42)");
+        halo.addColorStop(0.55, `rgba(255, 152, 118, ${0.18 + pulse * 0.14})`);
+        halo.addColorStop(1, "rgba(255, 152, 118, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Swirling receding vortex rings
+        ctx.translate(e.x, e.y);
+        ctx.rotate(elapsedTime * (i % 2 === 0 ? 3.2 : -3.2));
+        for (let ring = 0; ring < 3; ring += 1) {
+          const rr = e.r * (0.34 + ring * 0.3);
+          ctx.strokeStyle = ring === 2
+            ? `rgba(255, 168, 128, ${0.55 + pulse * 0.35})`
+            : `rgba(124, 230, 244, ${0.72 - ring * 0.18})`;
+          ctx.lineWidth = 2 - ring * 0.3;
+          ctx.beginPath();
+          ctx.arc(0, 0, rr, ring * 1.2, ring * 1.2 + Math.PI * 1.35);
           ctx.stroke();
         }
         ctx.restore();
@@ -1084,6 +1267,50 @@
         ctx.ellipse(0, 0, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.9);
         ctx.stroke();
 
+        ctx.restore();
+      }
+    }
+
+    _renderShoreEddies(ctx, width, height, elapsedTime) {
+      const eddies = this.getActiveEddies(width, height);
+      for (let i = 0; i < eddies.length; i += 1) {
+        const e = eddies[i];
+        const pulse = 0.5 + 0.5 * Math.sin(elapsedTime * 5.0 + i * 2.1);
+
+        // Predefined patrol route warning line
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 168, 128, 0.22)";
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.moveTo(e.x1, e.y1);
+        ctx.lineTo(e.x2, e.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Warning glow halo
+        const halo = ctx.createRadialGradient(e.x, e.y, e.r * 0.15, e.x, e.y, e.r * 1.45);
+        halo.addColorStop(0, "rgba(124, 230, 244, 0.42)");
+        halo.addColorStop(0.55, `rgba(255, 152, 118, ${0.18 + pulse * 0.14})`);
+        halo.addColorStop(1, "rgba(255, 152, 118, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Swirling receding vortex rings
+        ctx.translate(e.x, e.y);
+        ctx.rotate(elapsedTime * (i % 2 === 0 ? 3.2 : -3.2));
+        for (let ring = 0; ring < 3; ring += 1) {
+          const rr = e.r * (0.34 + ring * 0.3);
+          ctx.strokeStyle = ring === 2
+            ? `rgba(255, 168, 128, ${0.55 + pulse * 0.35})`
+            : `rgba(124, 230, 244, ${0.72 - ring * 0.18})`;
+          ctx.lineWidth = 2 - ring * 0.3;
+          ctx.beginPath();
+          ctx.arc(0, 0, rr, ring * 1.2, ring * 1.2 + Math.PI * 1.35);
+          ctx.stroke();
+        }
         ctx.restore();
       }
     }

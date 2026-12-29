@@ -269,10 +269,26 @@
 
       const obstacles = cove.getSolidObstacles(width, height);
       const platforms = typeof cove.getSolidPlatforms === "function" ? cove.getSolidPlatforms(width, height) : [];
+      const eddies = typeof cove.getActiveEddies === "function" ? cove.getActiveEddies(width, height) : [];
       let blockedX = false;
       let blockedY = false;
 
       for (let pass = 0; pass < 2; pass += 1) {
+        for (let i = 0; i < eddies.length; i += 1) {
+          const ed = eddies[i];
+          const dx = px - ed.x;
+          const dy = py - ed.y;
+          const minDist = ed.r + cfg.radius * 0.85;
+          const dist = Math.hypot(dx, dy);
+          if (dist < minDist) {
+            blockedX = true;
+            blockedY = true;
+            const nx = dist > 0.0001 ? dx / dist : 0;
+            const ny = dist > 0.0001 ? dy / dist : 1;
+            px = ed.x + nx * minDist;
+            py = ed.y + ny * minDist;
+          }
+        }
         for (let i = 0; i < obstacles.length; i += 1) {
           const pushed = this._resolveEllipse(px, py, cfg.radius, obstacles[i]);
           if (pushed.hit) {
