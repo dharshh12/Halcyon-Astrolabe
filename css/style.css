@@ -550,6 +550,60 @@ body {
   border-top: 1px solid rgba(154, 198, 232, 0.16);
 }
 
+.hud-status-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dawn-readout {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: #f6e4b4;
+  padding: 6px 10px;
+  background: var(--glass-bg);
+  border: 1px solid rgba(244, 225, 173, 0.34);
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+}
+
+.dawn-readout--urgent {
+  color: #ffd1b8;
+  border-color: rgba(255, 152, 118, 0.62);
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.result-stat {
+  padding: 10px 8px;
+  border-radius: 8px;
+  background: rgba(10, 30, 56, 0.58);
+  border: 1px solid rgba(154, 198, 232, 0.2);
+}
+
+.result-stat-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.result-stat-value {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #b4f8cf;
+}
+
 /* Error Banner */
 .error-banner {
   position: absolute;

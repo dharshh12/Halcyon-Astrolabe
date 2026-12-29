@@ -27,6 +27,8 @@
       };
       this.elapsedTime = 0;
       this.playTime = 0;
+      this.dawnRemaining = config.level1.dawnDurationSec;
+      this.levelResult = null;
       this.focusBlend = 0; // 0 = menu framing, 1 = active cove gameplay framing
       this.hudTimer = 0;
       this.initialized = false;
@@ -76,6 +78,8 @@
 
       if (nextState === this.config.states.PLAYING && prevState !== this.config.states.PLAYING) {
         this.playTime = 0;
+        this.dawnRemaining = this.config.level1.dawnDurationSec;
+        this.levelResult = null;
         this.player.reset();
         this.nodes.reset();
       } else {
@@ -101,6 +105,16 @@
 
     getBearingSummary() {
       return this.bearings.compute(this.nodes, this.viewport);
+    }
+
+    getLevelStatus() {
+      return {
+        dawnRemaining: this.dawnRemaining,
+        dawnDuration: this.config.level1.dawnDurationSec,
+        moonTideEddies: this.config.level1.moonTideEddies,
+        playTime: this.playTime,
+        result: this.levelResult,
+      };
     }
 
     getPlayerState() {
@@ -134,6 +148,7 @@
 
       if (isPlaying) {
         this.playTime += dt;
+        this.dawnRemaining = Math.max(0, this.dawnRemaining - dt);
       }
 
       const outerSpeed = isPlaying ? astrolabe.playOuterSpeed : astrolabe.outerSpeed;
@@ -158,6 +173,26 @@
         }
         const pos = this.player.getPosition(this.viewport.width, this.viewport.height);
         this.nodes.update(dt, pos, this.viewport);
+
+        const bearingSummary = this.bearings.compute(this.nodes, this.viewport);
+        if (bearingSummary.triangulated) {
+          this.levelResult = {
+            outcome: "complete",
+            playTime: this.playTime,
+            dawnRemaining: this.dawnRemaining,
+            fixBearing: bearingSummary.fixBearing,
+          };
+          this.setState(states.LEVEL_COMPLETE);
+        } else if (this.dawnRemaining <= 0) {
+          this.levelResult = {
+            outcome: "timeout",
+            playTime: this.playTime,
+            dawnRemaining: 0,
+            alignedCount: bearingSummary.alignedCount,
+            total: bearingSummary.total,
+          };
+          this.setState(states.GAME_OVER);
+        }
       }
     }
 
@@ -188,7 +223,7 @@
         this._renderAstrolabeReticle(ctx, layout.coveCenter, width, height, meta.paused, this.focusBlend);
       }
 
-      if (this.state === this.config.states.PLAYING) {
+      if (this.state === this.config.states.PLAYING || this.state === this.config.states.LEVEL_COMPLETE || this.state === this.config.states.GAME_OVER) {
         this.bearings.render(ctx, this.nodes, this.viewport, meta.elapsedTime);
         this.nodes.render(ctx, width, height, meta.elapsedTime);
         this.player.render(ctx, width, height, meta.elapsedTime, meta.paused);
@@ -201,6 +236,7 @@
           ...meta,
           state: this.state,
           playTime: this.playTime,
+          dawnRemaining: this.dawnRemaining,
           nodeSummary: this.nodes.getSummary(),
           bearingSummary: this.bearings.compute(this.nodes, this.viewport),
         });

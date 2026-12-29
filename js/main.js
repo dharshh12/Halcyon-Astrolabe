@@ -43,10 +43,17 @@
       menuScreen: document.getElementById("menu-screen"),
       howtoScreen: document.getElementById("howto-screen"),
       exitScreen: document.getElementById("exit-screen"),
+      completeScreen: document.getElementById("complete-screen"),
+      gameoverScreen: document.getElementById("gameover-screen"),
       playHud: document.getElementById("play-hud"),
       statusReadout: document.getElementById(config.statusReadoutId),
+      dawnReadout: document.getElementById("dawn-readout"),
       phaseLabel: document.getElementById("phase-label"),
       exitMessage: document.getElementById("exit-message"),
+      completeTime: document.getElementById("complete-time"),
+      completeDawn: document.getElementById("complete-dawn"),
+      completeFix: document.getElementById("complete-fix"),
+      gameoverSummary: document.getElementById("gameover-summary"),
       btnPlay: document.getElementById("btn-play"),
       btnHowToPlay: document.getElementById("btn-how-to-play"),
       btnExit: document.getElementById("btn-exit"),
@@ -54,6 +61,10 @@
       btnHowToBack: document.getElementById("btn-howto-back"),
       btnHowToPlayNow: document.getElementById("btn-howto-play"),
       btnExitReturn: document.getElementById("btn-exit-return"),
+      btnCompleteMenu: document.getElementById("btn-complete-menu"),
+      btnCompleteReplay: document.getElementById("btn-complete-replay"),
+      btnGameoverMenu: document.getElementById("btn-gameover-menu"),
+      btnGameoverRetry: document.getElementById("btn-gameover-retry"),
       btnPause: document.getElementById("btn-pause"),
       btnReturnMenu: document.getElementById("btn-return-menu"),
       triProgressText: document.getElementById("tri-progress-text"),
@@ -118,7 +129,27 @@
       ui.menuScreen.hidden = state !== states.MENU;
       ui.howtoScreen.hidden = state !== states.HOW_TO_PLAY;
       ui.exitScreen.hidden = state !== states.EXIT;
+      if (ui.completeScreen) {
+        ui.completeScreen.hidden = state !== states.LEVEL_COMPLETE;
+      }
+      if (ui.gameoverScreen) {
+        ui.gameoverScreen.hidden = state !== states.GAME_OVER;
+      }
       ui.playHud.hidden = state !== states.PLAYING;
+
+      if (state === states.LEVEL_COMPLETE && game.levelResult) {
+        if (ui.completeTime) {
+          ui.completeTime.textContent = formatElapsed(game.levelResult.playTime);
+        }
+        if (ui.completeDawn) {
+          ui.completeDawn.textContent = formatElapsed(game.levelResult.dawnRemaining);
+        }
+        if (ui.completeFix) {
+          ui.completeFix.textContent = game.levelResult.fixBearing || "—";
+        }
+      } else if (state === states.GAME_OVER && game.levelResult && ui.gameoverSummary) {
+        ui.gameoverSummary.textContent = `Dawn broke with ${game.levelResult.alignedCount}/${game.levelResult.total} nodes aligned. Give it another try!`;
+      }
 
       if (state === states.PLAYING) {
         syncPauseLabel();
@@ -136,6 +167,10 @@
         ui.btnHowToBack.focus({ preventScroll: true });
       } else if (state === states.EXIT && ui.btnExitReturn) {
         ui.btnExitReturn.focus({ preventScroll: true });
+      } else if (state === states.LEVEL_COMPLETE && ui.btnCompleteReplay) {
+        ui.btnCompleteReplay.focus({ preventScroll: true });
+      } else if (state === states.GAME_OVER && ui.btnGameoverRetry) {
+        ui.btnGameoverRetry.focus({ preventScroll: true });
       } else if (state === states.MENU && lastFocusedMenuBtn) {
         lastFocusedMenuBtn.focus({ preventScroll: true });
       }
@@ -165,6 +200,10 @@
         }
         if (meta.bearingSummary) {
           updateBearingHud(meta.bearingSummary);
+        }
+        if (ui.dawnReadout && typeof meta.dawnRemaining === "number") {
+          ui.dawnReadout.textContent = `Dawn · ${formatElapsed(meta.dawnRemaining)}`;
+          ui.dawnReadout.classList.toggle("dawn-readout--urgent", meta.dawnRemaining <= 20);
         }
       },
       onTogglePause() {
@@ -247,6 +286,20 @@
 
     // Exit overlay controls
     ui.btnExitReturn.addEventListener("click", returnToMenu);
+
+    // Level 1 Complete & Game Over controls
+    if (ui.btnCompleteMenu) {
+      ui.btnCompleteMenu.addEventListener("click", returnToMenu);
+    }
+    if (ui.btnCompleteReplay) {
+      ui.btnCompleteReplay.addEventListener("click", startPlay);
+    }
+    if (ui.btnGameoverMenu) {
+      ui.btnGameoverMenu.addEventListener("click", returnToMenu);
+    }
+    if (ui.btnGameoverRetry) {
+      ui.btnGameoverRetry.addEventListener("click", startPlay);
+    }
 
     // Active play HUD controls
     ui.btnPause.addEventListener("click", () => {

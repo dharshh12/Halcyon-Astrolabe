@@ -6,8 +6,8 @@
   Halcyon.CONFIG = Object.freeze({
     title: "Halcyon Astrolabe",
     subtitle: "Chart the quiet tides beneath the stars",
-    version: "0.8.0",
-    phase: "Phase 8 · Star Bearing System",
+    version: "0.9.0",
+    phase: "Phase 9 · Level 1 Gameplay",
     canvasId: "game-canvas",
     statusReadoutId: "status-readout",
     errorBannerId: "error-banner",
@@ -24,6 +24,14 @@
       PLAYING: "playing",
       HOW_TO_PLAY: "howto",
       EXIT: "exit",
+      LEVEL_COMPLETE: "complete",
+      GAME_OVER: "gameover",
+    }),
+    level1: Object.freeze({
+      name: "Level 1 · Sheltered Cove",
+      dawnDurationSec: 120,
+      moonTideEddies: false,
+      goalHint: "Align Lyra (45° NE) and Vela (300° NW) before dawn.",
     }),
     palette: Object.freeze({
       skyZenith: "#030712",
