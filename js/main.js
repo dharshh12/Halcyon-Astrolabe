@@ -126,18 +126,24 @@
       if (ui.bearingRowAltair) {
         ui.bearingRowAltair.hidden = !altair;
       }
-      if (ui.bearingLyra && lyra) {
-        ui.bearingLyra.textContent = lyra.aligned ? `${lyra.target} ✓` : `${lyra.current} → ${lyra.target}`;
-        ui.bearingLyra.classList.toggle("bearing-value--aligned", lyra.aligned);
+      function renderBearingValue(el, b) {
+        if (!el || !b) {
+          return;
+        }
+        el.classList.remove("bearing-value--aligned", "bearing-value--close", "bearing-value--off");
+        if (b.aligned) {
+          el.textContent = `${b.target} ✓`;
+          el.classList.add("bearing-value--aligned");
+        } else {
+          const hint = b.feedback === "close" ? `~${b.errorDeg}°` : `Δ${b.errorDeg}°`;
+          el.textContent = `${b.current} (${hint})`;
+          el.classList.add(b.feedback === "close" ? "bearing-value--close" : "bearing-value--off");
+        }
       }
-      if (ui.bearingAltair && altair) {
-        ui.bearingAltair.textContent = altair.aligned ? `${altair.target} ✓` : `${altair.current} → ${altair.target}`;
-        ui.bearingAltair.classList.toggle("bearing-value--aligned", altair.aligned);
-      }
-      if (ui.bearingVela && vela) {
-        ui.bearingVela.textContent = vela.aligned ? `${vela.target} ✓` : `${vela.current} → ${vela.target}`;
-        ui.bearingVela.classList.toggle("bearing-value--aligned", vela.aligned);
-      }
+
+      renderBearingValue(ui.bearingLyra, lyra);
+      renderBearingValue(ui.bearingAltair, altair);
+      renderBearingValue(ui.bearingVela, vela);
       if (ui.bearingFix) {
         ui.bearingFix.textContent = summary.triangulated ? summary.fixBearing : "Pending";
         ui.bearingFix.classList.toggle("bearing-value--aligned", summary.triangulated);

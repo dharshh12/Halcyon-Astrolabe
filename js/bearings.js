@@ -16,6 +16,11 @@
     return `${norm}° ${COMPASS_LABELS[idx]}`;
   }
 
+  function shortestAngleError(a, b) {
+    const d = Math.abs((((a % 360) + 360) % 360) - (((b % 360) + 360) % 360));
+    return d > 180 ? 360 - d : d;
+  }
+
   function intersectRays(p1, d1, p2, d2) {
     const det = d1.x * d2.y - d1.y * d2.x;
     if (Math.abs(det) < 0.0001) {
@@ -64,8 +69,8 @@
         const n2 = nodes[nodes.length - 1];
         const p1 = { x: n1.nx * w, y: n1.ny * h };
         const p2 = { x: n2.nx * w, y: n2.ny * h };
-        const d1 = compassDegToUnitVector(n1.targetDeg);
-        const d2 = compassDegToUnitVector(n2.targetDeg);
+        const d1 = compassDegToUnitVector(n1.aligned ? n1.angleDeg : n1.targetDeg);
+        const d2 = compassDegToUnitVector(n2.aligned ? n2.angleDeg : n2.targetDeg);
         intersection = intersectRays(p1, d1, p2, d2);
 
         if (intersection) {
@@ -75,7 +80,28 @@
         }
       }
 
-      const triComplete = alignedNodes.length === nodes.length && intersection !== null;
+      const tolerance = this.config.nodes.alignToleranceDeg;
+      const bearings = nodes.map((n) => {
+        const errorDeg = Math.round(shortestAngleError(n.angleDeg, n.targetDeg));
+        const feedback = n.aligned || errorDeg <= tolerance
+          ? "correct"
+          : errorDeg <= 30
+            ? "close"
+            : "incorrect";
+        return {
+          id: n.id,
+          label: n.label,
+          aligned: n.aligned,
+          current: formatCompassBearing(n.angleDeg),
+          target: formatCompassBearing(n.targetDeg),
+          targetDeg: n.targetDeg,
+          errorDeg,
+          feedback,
+        };
+      });
+
+      const allWithinTolerance = bearings.every((b) => b.aligned && b.errorDeg <= tolerance);
+      const triComplete = alignedNodes.length === nodes.length && allWithinTolerance && intersection !== null;
       this.starFix = intersection
         ? {
             x: intersection.x,
@@ -93,14 +119,7 @@
         fixBearing: fixBearingDeg !== null ? formatCompassBearing(fixBearingDeg) : "—",
         fixBearingDeg: fixBearingDeg !== null ? Math.round(fixBearingDeg) : null,
         intersection: this.starFix,
-        bearings: nodes.map((n) => ({
-          id: n.id,
-          label: n.label,
-          aligned: n.aligned,
-          current: formatCompassBearing(n.angleDeg),
-          target: formatCompassBearing(n.targetDeg),
-          targetDeg: n.targetDeg,
-        })),
+        bearings,
       };
     }
 

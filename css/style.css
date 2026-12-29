@@ -597,6 +597,14 @@ body {
   color: #b4f8cf;
 }
 
+.bearing-value--close {
+  color: #f6e4b4;
+}
+
+.bearing-value--off {
+  color: #ffb8a2;
+}
+
 .bearing-row--fix {
   margin-top: 3px;
   padding-top: 5px;
