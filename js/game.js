@@ -135,8 +135,11 @@
 
     startLevel(levelNum) {
       this.currentLevel = levelNum === 2 && this.level2Unlocked ? 2 : 1;
+      this.cove.setLevel(this.currentLevel);
       this.playTime = 0;
-      this.dawnRemaining = this.config.level1.dawnDurationSec;
+      this.dawnRemaining = this.currentLevel === 2
+        ? this.config.level2.dawnDurationSec
+        : this.config.level1.dawnDurationSec;
       this.levelResult = null;
       this.player.reset();
       this.nodes.reset();

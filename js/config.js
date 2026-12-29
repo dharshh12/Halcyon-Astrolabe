@@ -6,8 +6,8 @@
   Halcyon.CONFIG = Object.freeze({
     title: "Halcyon Astrolabe",
     subtitle: "Chart the quiet tides beneath the stars",
-    version: "0.13.0",
-    phase: "Phase 13 · Level 1 Failure",
+    version: "0.14.0",
+    phase: "Phase 14 · Level 2 Environment",
     canvasId: "game-canvas",
     statusReadoutId: "status-readout",
     errorBannerId: "error-banner",
@@ -32,6 +32,12 @@
       dawnDurationSec: 120,
       moonTideEddies: false,
       goalHint: "Align Lyra (45° NE) and Vela (300° NW) before dawn.",
+    }),
+    level2: Object.freeze({
+      name: "Level 2 · Tidal Ledges",
+      dawnDurationSec: 105,
+      moonTideEddies: true,
+      goalHint: "Navigate the tidal platforms and align the nodes before dawn.",
     }),
     storageKeys: Object.freeze({
       level2Unlocked: "halcyon.level2Unlocked",

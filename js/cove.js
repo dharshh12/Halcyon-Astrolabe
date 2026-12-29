@@ -12,15 +12,21 @@
   class Cove {
     constructor(config) {
       this.config = config;
+      this.level = 1;
       this.clouds = [];
       this.pebbles = [];
       this.seaMotes = [];
-      this.tidepoolSpecs = [
+      this.level1Tidepools = [
         { id: "west", cx: 0.165, cy: 0.745, rx: 0.072, ry: 0.036, rot: -0.1, tint: "cool", phase: 0.2 },
         { id: "inner-west", cx: 0.31, cy: 0.825, rx: 0.056, ry: 0.026, rot: 0.06, tint: "lantern", phase: 1.7 },
         { id: "east", cx: 0.705, cy: 0.815, rx: 0.066, ry: 0.03, rot: -0.05, tint: "moon", phase: 3.1 },
         { id: "shelf-east", cx: 0.845, cy: 0.715, rx: 0.058, ry: 0.029, rot: 0.14, tint: "cool", phase: 4.5 },
       ];
+      this.level2ExtraTidepools = [
+        { id: "center-west", cx: 0.435, cy: 0.855, rx: 0.048, ry: 0.024, rot: 0.08, tint: "moon", phase: 0.9 },
+        { id: "center-east", cx: 0.575, cy: 0.835, rx: 0.046, ry: 0.022, rot: -0.09, tint: "cool", phase: 2.6 },
+      ];
+      this.tidepoolSpecs = this.level1Tidepools.slice();
       this.rockSpecs = [
         // Submerged / waterline sea rocks inside the cove opening
         { x: 0.295, y: 0.58, rx: 0.028, ry: 0.017, inWater: true, seed: 11, moss: true },
@@ -54,6 +60,18 @@
       ];
     }
 
+    setLevel(levelNum) {
+      const next = levelNum === 2 ? 2 : 1;
+      if (this.level === next && this.pebbles.length > 0) {
+        return;
+      }
+      this.level = next;
+      this.tidepoolSpecs = next === 2
+        ? this.level1Tidepools.concat(this.level2ExtraTidepools)
+        : this.level1Tidepools.slice();
+      this._rebuildPebbles();
+    }
+
     init() {
       const rand = Halcyon.utils.createSeededRandom(this.config.seaMoteSeed + 313);
 
@@ -76,6 +94,11 @@
           alpha: 0.24 + rand() * 0.42,
         });
       }
+
+      this._rebuildPebbles();
+    }
+
+    _rebuildPebbles() {
 
       this.pebbles = this.tidepoolSpecs.map((spec, poolIdx) => {
         const pRand = Halcyon.utils.createSeededRandom(701 + poolIdx * 131);
@@ -183,6 +206,10 @@
       this._renderCoastalPines(ctx, width, height);
       this._renderMooringLantern(ctx, width, height, lanternPos, elapsedTime);
       this._renderTidepools(ctx, width, height, elapsedTime, lanternPos);
+      if (this.level === 2) {
+        this._renderLevel2Platforms(ctx, width, height);
+        this._renderMovingWaterCurrents(ctx, width, height, elapsedTime);
+      }
       this._renderRocks(ctx, width, height, elapsedTime, moonPos, lanternPos);
       this._renderSeaMotes(ctx, width, height, elapsedTime);
       this._renderMistBand(ctx, width, horizonY, elapsedTime);
@@ -543,7 +570,7 @@
     getSolidPlatforms(width, height) {
       const deckY = height * 0.542;
       const lanternX = width * 0.245;
-      return [
+      const base = [
         // Western timber mooring pier & lantern piling
         {
           id: "west-pier",
@@ -569,6 +596,89 @@
           h: height * 0.515,
         },
       ];
+
+      if (this.level === 2) {
+        base.push(
+          {
+            id: "l2-west-ledge",
+            x: width * 0.37,
+            y: height * 0.785,
+            w: width * 0.058,
+            h: height * 0.024,
+          },
+          {
+            id: "l2-east-ledge",
+            x: width * 0.59,
+            y: height * 0.77,
+            w: width * 0.062,
+            h: height * 0.024,
+          }
+        );
+      }
+
+      return base;
+    }
+
+    _renderLevel2Platforms(ctx, width, height) {
+      const ledges = [
+        { x: width * 0.37, y: height * 0.785, w: width * 0.058, h: height * 0.024 },
+        { x: width * 0.59, y: height * 0.77, w: width * 0.062, h: height * 0.024 },
+      ];
+
+      for (let i = 0; i < ledges.length; i += 1) {
+        const l = ledges[i];
+        ctx.save();
+        // Ground shadow
+        ctx.fillStyle = "rgba(2, 8, 18, 0.5)";
+        ctx.beginPath();
+        ctx.roundRect(l.x - 2, l.y + 4, l.w + 4, l.h + 4, 6);
+        ctx.fill();
+
+        // Carved stone tidal platform body
+        const grad = ctx.createLinearGradient(l.x, l.y, l.x, l.y + l.h);
+        grad.addColorStop(0, "#2f4968");
+        grad.addColorStop(0.55, "#192a42");
+        grad.addColorStop(1, "#0d1728");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(l.x, l.y, l.w, l.h, 5);
+        ctx.fill();
+
+        // Moonlit top bevel highlight
+        ctx.strokeStyle = "rgba(182, 224, 248, 0.45)";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(l.x + 5, l.y + 1);
+        ctx.lineTo(l.x + l.w - 5, l.y + 1);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    _renderMovingWaterCurrents(ctx, width, height, elapsedTime) {
+      const eddies = [
+        { cx: width * 0.39, cy: height * 0.595, r: 28, speed: 1.4, dir: 1 },
+        { cx: width * 0.62, cy: height * 0.565, r: 32, speed: -1.15, dir: -1 },
+      ];
+
+      for (let i = 0; i < eddies.length; i += 1) {
+        const e = eddies[i];
+        ctx.save();
+        ctx.translate(e.cx, e.cy);
+        ctx.scale(1.4, 0.58);
+        ctx.rotate(elapsedTime * e.speed);
+
+        for (let ring = 0; ring < 3; ring += 1) {
+          const rr = e.r * (0.42 + ring * 0.34);
+          const alpha = 0.28 - ring * 0.06;
+          ctx.strokeStyle = `rgba(124, 230, 244, ${alpha})`;
+          ctx.lineWidth = 1.6 - ring * 0.3;
+          ctx.beginPath();
+          ctx.arc(0, 0, rr, ring * 1.1, ring * 1.1 + Math.PI * 1.25);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
     }
 
     /**
