@@ -66,7 +66,7 @@
       btnHowToPlayNow: document.getElementById("btn-howto-play"),
       btnExitReturn: document.getElementById("btn-exit-return"),
       btnCompleteMenu: document.getElementById("btn-complete-menu"),
-      btnCompleteReplay: document.getElementById("btn-complete-replay"),
+      btnCompleteContinue: document.getElementById("btn-complete-continue"),
       btnGameoverMenu: document.getElementById("btn-gameover-menu"),
       btnGameoverRetry: document.getElementById("btn-gameover-retry"),
       btnPause: document.getElementById("btn-pause"),
@@ -228,8 +228,8 @@
         ui.btnHowToBack.focus({ preventScroll: true });
       } else if (state === states.EXIT && ui.btnExitReturn) {
         ui.btnExitReturn.focus({ preventScroll: true });
-      } else if (state === states.LEVEL_COMPLETE && ui.btnCompleteReplay) {
-        ui.btnCompleteReplay.focus({ preventScroll: true });
+      } else if (state === states.LEVEL_COMPLETE && ui.btnCompleteContinue) {
+        ui.btnCompleteContinue.focus({ preventScroll: true });
       } else if (state === states.GAME_OVER && ui.btnGameoverRetry) {
         ui.btnGameoverRetry.focus({ preventScroll: true });
       } else if (state === states.MENU && lastFocusedMenuBtn) {
@@ -248,6 +248,7 @@
         const timerLabel = formatElapsed(meta.playTime);
         ui.statusReadout.textContent = `${stateLabel} · ${timerLabel} · ${fpsLabel} FPS`;
         if (ui.phaseLabel && !meta.paused && meta.nodeSummary) {
+          const levelPrefix = `Level ${game.currentLevel}`;
           if (meta.nodeSummary.interactingNodeId) {
             const focused = meta.nodeSummary.nodes.find((n) => n.id === meta.nodeSummary.interactingNodeId);
             ui.phaseLabel.textContent = focused
@@ -255,8 +256,8 @@
               : "Interacting";
           } else {
             ui.phaseLabel.textContent = meta.nodeSummary.allAligned
-              ? `Level 1 · ${meta.nodeSummary.alignedCount}/${meta.nodeSummary.total} Aligned`
-              : `Level 1 · ${meta.nodeSummary.alignedCount}/${meta.nodeSummary.total} Nodes`;
+              ? `${levelPrefix} · ${meta.nodeSummary.alignedCount}/${meta.nodeSummary.total} Aligned`
+              : `${levelPrefix} · ${meta.nodeSummary.alignedCount}/${meta.nodeSummary.total} Nodes`;
           }
         }
         if (meta.bearingSummary) {
@@ -352,8 +353,14 @@
     if (ui.btnCompleteMenu) {
       ui.btnCompleteMenu.addEventListener("click", returnToMenu);
     }
-    if (ui.btnCompleteReplay) {
-      ui.btnCompleteReplay.addEventListener("click", startPlay);
+    if (ui.btnCompleteContinue) {
+      ui.btnCompleteContinue.addEventListener("click", () => {
+        if (engine) {
+          engine.setPaused(false);
+        }
+        game.startLevel(game.level2Unlocked ? 2 : 1);
+        syncPauseLabel();
+      });
     }
     if (ui.btnGameoverMenu) {
       ui.btnGameoverMenu.addEventListener("click", returnToMenu);

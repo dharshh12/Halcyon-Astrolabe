@@ -6,8 +6,8 @@
   Halcyon.CONFIG = Object.freeze({
     title: "Halcyon Astrolabe",
     subtitle: "Chart the quiet tides beneath the stars",
-    version: "0.11.0",
-    phase: "Phase 11 · Collision Detection",
+    version: "0.12.0",
+    phase: "Phase 12 · Level 1 Victory",
     canvasId: "game-canvas",
     statusReadoutId: "status-readout",
     errorBannerId: "error-banner",
@@ -32,6 +32,9 @@
       dawnDurationSec: 120,
       moonTideEddies: false,
       goalHint: "Align Lyra (45° NE) and Vela (300° NW) before dawn.",
+    }),
+    storageKeys: Object.freeze({
+      level2Unlocked: "halcyon.level2Unlocked",
     }),
     palette: Object.freeze({
       skyZenith: "#030712",

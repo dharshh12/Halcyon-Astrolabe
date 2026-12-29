@@ -27,6 +27,8 @@
       };
       this.elapsedTime = 0;
       this.playTime = 0;
+      this.currentLevel = 1;
+      this.level2Unlocked = this._loadLevel2Unlock();
       this.dawnRemaining = config.level1.dawnDurationSec;
       this.levelResult = null;
       this.focusBlend = 0; // 0 = menu framing, 1 = active cove gameplay framing
@@ -109,12 +111,50 @@
 
     getLevelStatus() {
       return {
+        currentLevel: this.currentLevel,
+        level2Unlocked: this.level2Unlocked,
         dawnRemaining: this.dawnRemaining,
         dawnDuration: this.config.level1.dawnDurationSec,
         moonTideEddies: this.config.level1.moonTideEddies,
         playTime: this.playTime,
         result: this.levelResult,
       };
+    }
+
+    unlockLevel2() {
+      this.level2Unlocked = true;
+      try {
+        if (global.localStorage) {
+          global.localStorage.setItem(this.config.storageKeys.level2Unlocked, "true");
+        }
+      } catch (_err) {
+        // Safe fallback when storage is unavailable
+      }
+      document.documentElement.dataset.level2Unlocked = "true";
+    }
+
+    startLevel(levelNum) {
+      this.currentLevel = levelNum === 2 && this.level2Unlocked ? 2 : 1;
+      this.playTime = 0;
+      this.dawnRemaining = this.config.level1.dawnDurationSec;
+      this.levelResult = null;
+      this.player.reset();
+      this.nodes.reset();
+      this.state = this.config.states.PLAYING;
+      this.hudTimer = this.config.hudUpdateInterval;
+      document.documentElement.dataset.currentLevel = String(this.currentLevel);
+      this._notifyState();
+    }
+
+    _loadLevel2Unlock() {
+      try {
+        if (global.localStorage) {
+          return global.localStorage.getItem(this.config.storageKeys.level2Unlocked) === "true";
+        }
+      } catch (_err) {
+        return false;
+      }
+      return false;
     }
 
     getPlayerState() {
@@ -175,9 +215,14 @@
         this.nodes.update(dt, pos, this.viewport);
 
         const bearingSummary = this.bearings.compute(this.nodes, this.viewport);
-        if (bearingSummary.triangulated) {
+        if (bearingSummary.triangulated && this.dawnRemaining > 0) {
+          if (this.currentLevel === 1) {
+            this.unlockLevel2();
+          }
           this.levelResult = {
             outcome: "complete",
+            level: this.currentLevel,
+            level2Unlocked: this.level2Unlocked,
             playTime: this.playTime,
             dawnRemaining: this.dawnRemaining,
             fixBearing: bearingSummary.fixBearing,
