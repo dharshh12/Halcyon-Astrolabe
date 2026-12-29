@@ -48,6 +48,10 @@
       playHud: document.getElementById("play-hud"),
       statusReadout: document.getElementById(config.statusReadoutId),
       dawnReadout: document.getElementById("dawn-readout"),
+      hudObjective: document.getElementById("hud-objective"),
+      hudInstructions: document.getElementById("hud-instructions"),
+      statusLyra: document.getElementById("status-lyra"),
+      statusVela: document.getElementById("status-vela"),
       phaseLabel: document.getElementById("phase-label"),
       exitMessage: document.getElementById("exit-message"),
       completeTime: document.getElementById("complete-time"),
@@ -75,7 +79,26 @@
       bearingFix: document.getElementById("bearing-fix"),
     };
 
-    function updateBearingHud(summary) {
+    function updateNodeStatusPill(el, node, interactingId) {
+      if (!el || !node) {
+        return;
+      }
+      el.classList.remove("node-status-pill--active", "node-status-pill--aligned");
+      if (node.aligned) {
+        el.textContent = "Aligned";
+        el.classList.add("node-status-pill--aligned");
+      } else if (interactingId === node.id) {
+        el.textContent = "Rotating";
+        el.classList.add("node-status-pill--active");
+      } else if (node.inRange) {
+        el.textContent = "Near";
+        el.classList.add("node-status-pill--active");
+      } else {
+        el.textContent = "Waiting";
+      }
+    }
+
+    function updateBearingHud(summary, nodeSummary) {
       if (!summary || !ui.triProgressText) {
         return;
       }
@@ -101,6 +124,44 @@
       if (ui.bearingFix) {
         ui.bearingFix.textContent = summary.triangulated ? summary.fixBearing : "Pending";
         ui.bearingFix.classList.toggle("bearing-value--aligned", summary.triangulated);
+      }
+
+      if (nodeSummary) {
+        const lyraNode = nodeSummary.nodes.find((n) => n.id === "lyra");
+        const velaNode = nodeSummary.nodes.find((n) => n.id === "vela");
+        updateNodeStatusPill(ui.statusLyra, lyraNode, nodeSummary.interactingNodeId);
+        updateNodeStatusPill(ui.statusVela, velaNode, nodeSummary.interactingNodeId);
+
+        if (ui.hudObjective) {
+          if (summary.triangulated) {
+            ui.hudObjective.textContent = "Halcyon Fix triangulated — both bearings locked!";
+          } else if (nodeSummary.interactingNodeId) {
+            const focused = nodeSummary.nodes.find((n) => n.id === nodeSummary.interactingNodeId);
+            ui.hudObjective.textContent = focused
+              ? `Rotate ${focused.label} to ${focused.targetDeg}° to lock its bearing.`
+              : "Rotate the astrolabe ring to its target angle.";
+          } else if (nodeSummary.alignedCount === 1) {
+            const remaining = nodeSummary.nodes.find((n) => !n.aligned);
+            ui.hudObjective.textContent = remaining
+              ? `1/2 aligned — approach ${remaining.label} (${remaining.targetDeg}°).`
+              : "Align the remaining astrolabe node before dawn.";
+          } else {
+            ui.hudObjective.textContent = config.level1.goalHint;
+          }
+        }
+
+        if (ui.hudInstructions) {
+          if (nodeSummary.interactingNodeId) {
+            ui.hudInstructions.textContent = "A / D or Drag: Rotate · Esc / E: Exit · Space: Pause";
+          } else if (nodeSummary.activeNodeId) {
+            const active = nodeSummary.nodes.find((n) => n.id === nodeSummary.activeNodeId);
+            ui.hudInstructions.textContent = active
+              ? `Press E to interact with ${active.label} · Space: Pause`
+              : "Press E to interact · Space: Pause";
+          } else {
+            ui.hudInstructions.textContent = "WASD / Arrows: Move · Space: Pause · Esc: Menu";
+          }
+        }
       }
     }
 
@@ -199,7 +260,7 @@
           }
         }
         if (meta.bearingSummary) {
-          updateBearingHud(meta.bearingSummary);
+          updateBearingHud(meta.bearingSummary, meta.nodeSummary);
         }
         if (ui.dawnReadout && typeof meta.dawnRemaining === "number") {
           ui.dawnReadout.textContent = `Dawn · ${formatElapsed(meta.dawnRemaining)}`;

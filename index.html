@@ -85,7 +85,7 @@
             </button>
           </nav>
 
-          <p class="menu-footer-note">Phase 9 &middot; v0.9.0</p>
+          <p class="menu-footer-note">Phase 10 &middot; v0.10.0</p>
         </div>
       </section>
 
@@ -246,6 +246,13 @@
             <span class="phase-tag" id="phase-label">Sheltered Cove</span>
           </div>
 
+          <div class="objective-banner" id="objective-banner" aria-live="polite">
+            <span class="objective-label">Objective</span>
+            <span class="objective-text" id="hud-objective">
+              Align Lyra (45° NE) and Vela (300° NW) before dawn.
+            </span>
+          </div>
+
           <div class="hud-controls">
             <button id="btn-pause" class="hud-btn" type="button">Pause</button>
             <button id="btn-return-menu" class="hud-btn" type="button">Menu</button>
@@ -262,11 +269,11 @@
           </div>
           <div class="bearing-rows">
             <div class="bearing-row">
-              <span class="bearing-label">Lyra</span>
+              <span class="bearing-label">Lyra <span class="node-status-pill" id="status-lyra">Waiting</span></span>
               <span class="bearing-value" id="bearing-lyra">—</span>
             </div>
             <div class="bearing-row">
-              <span class="bearing-label">Vela</span>
+              <span class="bearing-label">Vela <span class="node-status-pill" id="status-vela">Waiting</span></span>
               <span class="bearing-value" id="bearing-vela">—</span>
             </div>
             <div class="bearing-row bearing-row--fix">
@@ -281,7 +288,7 @@
             <span class="status-readout" id="status-readout">Running&hellip;</span>
             <span class="dawn-readout" id="dawn-readout">Dawn · 2:00</span>
           </div>
-          <span class="controls-hint">WASD: Move &middot; E: Interact &middot; Esc: Exit / Menu &middot; Space: Pause</span>
+          <span class="controls-hint" id="hud-instructions">WASD / Arrows: Move &middot; Space: Pause &middot; Esc: Menu</span>
         </footer>
       </div>
 
