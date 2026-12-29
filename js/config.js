@@ -6,8 +6,8 @@
   Halcyon.CONFIG = Object.freeze({
     title: "Halcyon Astrolabe",
     subtitle: "Chart the quiet tides beneath the stars",
-    version: "0.16.0",
-    phase: "Phase 16 · Dual Battery System",
+    version: "0.17.0",
+    phase: "Phase 17 · Dash Mechanics",
     canvasId: "game-canvas",
     statusReadoutId: "status-readout",
     errorBannerId: "error-banner",
@@ -167,6 +167,7 @@
       battery: Object.freeze({
         max: 100,
         minToDash: 15,
+        cooldownSec: 0.65,
         drainA: 34, // per second while dashing
         drainB: 26, // per second while dashing
         rechargeA: 12, // per second while not dashing

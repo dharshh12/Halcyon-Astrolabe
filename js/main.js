@@ -307,9 +307,11 @@
             if (ui.batteryHint) {
               ui.batteryHint.textContent = b.isDashing
                 ? "Dashing!"
-                : b.canDash
-                  ? "Hold Shift while moving to Dash"
-                  : "Recharging — insufficient energy";
+                : b.cooldown > 0
+                  ? `Cooldown ${b.cooldown.toFixed(1)}s`
+                  : b.canDash
+                    ? "Hold Shift while moving to Dash"
+                    : "Recharging — insufficient energy";
             }
           }
         }

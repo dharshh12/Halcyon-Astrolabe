@@ -36,6 +36,9 @@
       this.dashEnabled = false;
       this.dashRequested = false;
       this.isDashing = false;
+      this.dashCooldown = 0;
+      this.dashTrail = [];
+      this.dashTrailTimer = 0;
       this.batteryA = config.player.battery.max;
       this.batteryB = config.player.battery.max;
     }
@@ -45,19 +48,23 @@
       if (!this.dashEnabled) {
         this.isDashing = false;
         this.dashRequested = false;
+        this.dashCooldown = 0;
+        this.dashTrail = [];
       }
     }
 
     getBatteryState() {
       const max = this.config.player.battery.max;
+      const bat = this.config.player.battery;
       return {
         enabled: this.dashEnabled,
         isDashing: this.isDashing,
+        cooldown: Number(this.dashCooldown.toFixed(2)),
         batteryA: Math.round(this.batteryA),
         batteryB: Math.round(this.batteryB),
         pctA: Math.round((this.batteryA / max) * 100),
         pctB: Math.round((this.batteryB / max) * 100),
-        canDash: this.dashEnabled && this.batteryA >= this.config.player.battery.minToDash && this.batteryB >= this.config.player.battery.minToDash,
+        canDash: this.dashEnabled && this.dashCooldown <= 0 && this.batteryA >= bat.minToDash && this.batteryB >= bat.minToDash,
       };
     }
 
@@ -76,6 +83,9 @@
       this.footprints = [];
       this.isDashing = false;
       this.dashRequested = false;
+      this.dashCooldown = 0;
+      this.dashTrail = [];
+      this.dashTrailTimer = 0;
       this.batteryA = this.config.player.battery.max;
       this.batteryB = this.config.player.battery.max;
       this.clearInput();
@@ -104,6 +114,9 @@
 
     handleKeyUp(event) {
       if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
+        if (this.isDashing) {
+          this.dashCooldown = this.config.player.battery.cooldownSec;
+        }
         this.dashRequested = false;
         this.isDashing = false;
         return false;
@@ -158,11 +171,19 @@
       const { ix, iy } = this.getMoveInput();
       const hasInput = ix !== 0 || iy !== 0;
 
-      // Dual battery dash logic (Level 2)
+      // Dual battery dash logic with cooldown & afterimage VFX (Level 2)
       const bat = cfg.battery;
+      if (this.dashCooldown > 0) {
+        this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+      }
+
+      const wasDashing = this.isDashing;
       const wantsDash = this.dashEnabled && this.dashRequested && hasInput;
       const hasMinEnergy = this.batteryA >= bat.minToDash && this.batteryB >= bat.minToDash;
-      if (wantsDash && (this.isDashing ? this.batteryA > 0 && this.batteryB > 0 : hasMinEnergy)) {
+      const canContinue = this.isDashing && this.batteryA > 0 && this.batteryB > 0;
+      const canStart = !this.isDashing && this.dashCooldown <= 0 && hasMinEnergy;
+
+      if (wantsDash && (canContinue || canStart)) {
         this.isDashing = true;
         this.batteryA = Math.max(0, this.batteryA - bat.drainA * dt);
         this.batteryB = Math.max(0, this.batteryB - bat.drainB * dt);
@@ -174,6 +195,36 @@
         if (this.dashEnabled) {
           this.batteryA = Math.min(bat.max, this.batteryA + bat.rechargeA * dt);
           this.batteryB = Math.min(bat.max, this.batteryB + bat.rechargeB * dt);
+        }
+      }
+
+      if (wasDashing && !this.isDashing) {
+        this.dashCooldown = bat.cooldownSec;
+      }
+
+      // Emit fading luminous afterimages while dashing
+      if (this.isDashing) {
+        this.dashTrailTimer += dt;
+        if (this.dashTrailTimer >= 0.03) {
+          this.dashTrailTimer = 0;
+          this.dashTrail.push({
+            nx: this.nx,
+            ny: this.ny,
+            age: 0,
+            maxAge: 0.28,
+          });
+          if (this.dashTrail.length > 10) {
+            this.dashTrail.shift();
+          }
+        }
+      } else {
+        this.dashTrailTimer = 0;
+      }
+
+      for (let i = this.dashTrail.length - 1; i >= 0; i -= 1) {
+        this.dashTrail[i].age += dt;
+        if (this.dashTrail[i].age >= this.dashTrail[i].maxAge) {
+          this.dashTrail.splice(i, 1);
         }
       }
 
@@ -420,6 +471,24 @@
         ctx.restore();
       }
       ctx.globalAlpha = 1;
+
+      // 1b. Luminous dash afterimage trail (Level 2)
+      for (let i = 0; i < this.dashTrail.length; i += 1) {
+        const ghost = this.dashTrail[i];
+        const fade = Math.max(0, 1 - ghost.age / ghost.maxAge);
+        const gx = ghost.nx * width;
+        const gy = ghost.ny * height;
+        ctx.save();
+        ctx.globalAlpha = fade * 0.42;
+        const gGrad = ctx.createRadialGradient(gx, gy - 8, 2, gx, gy - 8, 18);
+        gGrad.addColorStop(0, "rgba(124, 230, 244, 0.9)");
+        gGrad.addColorStop(1, "rgba(124, 230, 244, 0)");
+        ctx.fillStyle = gGrad;
+        ctx.beginPath();
+        ctx.arc(gx, gy - 8, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       // Compute animation offsets
       const walkBob = this.isMoving ? Math.abs(Math.sin(this.stridePhase)) * 3.4 * this.speedRatio : 0;
