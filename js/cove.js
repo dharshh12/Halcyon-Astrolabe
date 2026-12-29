@@ -497,6 +497,60 @@
       ];
     }
 
+    /**
+     * Evaluates the shoreline Y coordinate at a given pixel X using linear
+     * interpolation over the cove's rendered shoreline control points.
+     */
+    getShoreY(x, width, height) {
+      const pts = this._shorePoints(width, height, 0);
+      if (x <= pts[0].x) {
+        return pts[0].y;
+      }
+      for (let i = 0; i < pts.length - 1; i += 1) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        if (x >= a.x && x <= b.x) {
+          const t = (x - a.x) / Math.max(b.x - a.x, 1);
+          return a.y + (b.y - a.y) * t;
+        }
+      }
+      return pts[pts.length - 1].y;
+    }
+
+    /**
+     * Returns pixel-space solid shore boulder colliders (excludes submerged rocks).
+     */
+    getSolidObstacles(width, height) {
+      const list = [];
+      for (let i = 0; i < this.rockSpecs.length; i += 1) {
+        const r = this.rockSpecs[i];
+        if (!r.inWater) {
+          list.push({
+            x: r.x * width,
+            y: r.y * height + r.ry * height * 0.14,
+            rx: r.rx * width * 0.86,
+            ry: r.ry * height * 0.66,
+          });
+        }
+      }
+      return list;
+    }
+
+    /**
+     * Computes playable shoreline bounds clamped safely inside the viewport.
+     */
+    getPlayableBounds(x, width, height, radius) {
+      const pad = radius || 12;
+      const minX = Math.max(width * this.config.player.minXMargin, pad + 8);
+      const maxX = Math.min(width * this.config.player.maxXMargin, width - pad - 8);
+      const clampedX = Halcyon.utils.clamp(x, minX, maxX);
+      const shoreY = this.getShoreY(clampedX, width, height);
+      const minY = Math.max(shoreY + pad * 0.45, height * 0.685);
+      const maxY = Math.min(height * this.config.player.minYBottomMargin, height - pad - 18);
+
+      return { minX, maxX, minY, maxY };
+    }
+
     _traceSmoothPath(ctx, pts) {
       if (pts.length < 2) {
         return;

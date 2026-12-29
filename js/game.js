@@ -14,6 +14,7 @@
       this.state = config.states.MENU;
       this.viewport = { width: 1, height: 1, dpr: 1 };
       this.cove = new Halcyon.Cove(config);
+      this.player = new Halcyon.Player(config);
       this.stars = [];
       this.shootingStar = null;
       this.nextShootingStarIn = 4.2;
@@ -30,17 +31,22 @@
       this._rand = Halcyon.utils.createSeededRandom(config.starSeed + 911);
 
       this._handleKeyDown = this._handleKeyDown.bind(this);
+      this._handleKeyUp = this._handleKeyUp.bind(this);
+      this._handleBlur = this._handleBlur.bind(this);
     }
 
     init(viewport) {
       this.viewport = viewport;
       this.stars = this._createStars(this.config.starCount, this.config.starSeed);
       this.cove.init();
+      this.player.reset();
       this.initialized = true;
       this.hudTimer = this.config.hudUpdateInterval;
       this.focusBlend = this.state === this.config.states.PLAYING ? 1 : 0;
 
       global.addEventListener("keydown", this._handleKeyDown);
+      global.addEventListener("keyup", this._handleKeyUp);
+      global.addEventListener("blur", this._handleBlur);
       this._notifyState();
     }
 
@@ -55,6 +61,9 @@
 
       if (nextState === this.config.states.PLAYING && prevState !== this.config.states.PLAYING) {
         this.playTime = 0;
+        this.player.reset();
+      } else {
+        this.player.clearInput();
       }
 
       this.hudTimer = this.config.hudUpdateInterval;
@@ -69,8 +78,23 @@
       return this.cove.getLayout(this.viewport.width, this.viewport.height);
     }
 
+    getPlayerState() {
+      const pos = this.player.getPosition(this.viewport.width, this.viewport.height);
+      return {
+        ...pos,
+        nx: this.player.nx,
+        ny: this.player.ny,
+        vx: this.player.vx,
+        vy: this.player.vy,
+        isMoving: this.player.isMoving,
+      };
+    }
+
     onResize(viewport) {
       this.viewport = viewport;
+      if (this.initialized) {
+        this.player.update(0, this.cove, this.viewport);
+      }
     }
 
     update(dt, elapsedTime) {
@@ -97,6 +121,10 @@
 
       this.cove.update(dt);
       this._updateShootingStar(dt);
+
+      if (isPlaying) {
+        this.player.update(dt, this.cove, this.viewport);
+      }
     }
 
     render(ctx, width, height, meta) {
@@ -121,9 +149,13 @@
       // 5. Full single-screen 2D sheltered cove (sea, headlands, lantern, tidepools, rocks)
       this.cove.renderLandscape(ctx, width, height, horizonY, meta.elapsedTime, moon);
 
-      // 6. On playing: delicate translucent astrolabe compass overlay inside the central cove water
+      // 6. On playing: delicate translucent astrolabe compass overlay + player character
       if (this.focusBlend > 0.02) {
         this._renderAstrolabeReticle(ctx, layout.coveCenter, width, height, meta.paused, this.focusBlend);
+      }
+
+      if (this.state === this.config.states.PLAYING) {
+        this.player.render(ctx, width, height, meta.elapsedTime, meta.paused);
       }
 
       this.hudTimer += meta.dt;
@@ -139,6 +171,8 @@
 
     destroy() {
       global.removeEventListener("keydown", this._handleKeyDown);
+      global.removeEventListener("keyup", this._handleKeyUp);
+      global.removeEventListener("blur", this._handleBlur);
     }
 
     _notifyState() {
@@ -148,7 +182,19 @@
       }
     }
 
+    _handleBlur() {
+      this.player.clearInput();
+    }
+
+    _handleKeyUp(event) {
+      this.player.handleKeyUp(event);
+    }
+
     _handleKeyDown(event) {
+      if (this.state === this.config.states.PLAYING && this.player.handleKeyDown(event)) {
+        return;
+      }
+
       if (event.repeat) {
         return;
       }

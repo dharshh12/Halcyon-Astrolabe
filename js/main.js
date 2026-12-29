@@ -113,6 +113,9 @@
       onTogglePause() {
         if (engine) {
           engine.togglePause();
+          if (engine.paused) {
+            game.player.clearInput();
+          }
           syncPauseLabel();
         }
       },
@@ -191,6 +194,9 @@
     ui.btnPause.addEventListener("click", () => {
       if (engine) {
         engine.togglePause();
+        if (engine.paused) {
+          game.player.clearInput();
+        }
         syncPauseLabel();
       }
     });
