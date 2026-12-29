@@ -143,7 +143,14 @@
       this._updateShootingStar(dt);
 
       if (isPlaying) {
-        this.player.update(dt, this.cove, this.viewport);
+        if (!this.nodes.isInteracting()) {
+          this.player.update(dt, this.cove, this.viewport);
+        } else {
+          this.player.vx = 0;
+          this.player.vy = 0;
+          this.player.isMoving = false;
+          this.player.speedRatio = 0;
+        }
         const pos = this.player.getPosition(this.viewport.width, this.viewport.height);
         this.nodes.update(dt, pos, this.viewport);
       }
@@ -277,10 +284,27 @@
 
     _handleKeyDown(event) {
       if (this.state === this.config.states.PLAYING) {
-        if (this.player.handleKeyDown(event)) {
+        if (this.nodes.isInteracting()) {
+          if (!event.repeat && (event.code === "Escape" || event.code === "KeyE" || event.code === "KeyQ")) {
+            event.preventDefault();
+            this.nodes.exitInteraction();
+            return;
+          }
+          if (this.nodes.handleKeyDown(event)) {
+            return;
+          }
           return;
         }
-        if (this.nodes.handleKeyDown(event)) {
+
+        if (!event.repeat && event.code === "KeyE") {
+          if (this.nodes.enterInteraction()) {
+            event.preventDefault();
+            this.player.clearInput();
+            return;
+          }
+        }
+
+        if (this.player.handleKeyDown(event)) {
           return;
         }
       }

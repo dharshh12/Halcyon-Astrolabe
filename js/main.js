@@ -117,9 +117,16 @@
         const timerLabel = formatElapsed(meta.playTime);
         ui.statusReadout.textContent = `${stateLabel} · ${timerLabel} · ${fpsLabel} FPS`;
         if (ui.phaseLabel && !meta.paused && meta.nodeSummary) {
-          ui.phaseLabel.textContent = meta.nodeSummary.allAligned
-            ? `Level 1 · ${meta.nodeSummary.alignedCount}/${meta.nodeSummary.total} Aligned`
-            : `Level 1 · ${meta.nodeSummary.alignedCount}/${meta.nodeSummary.total} Nodes`;
+          if (meta.nodeSummary.interactingNodeId) {
+            const focused = meta.nodeSummary.nodes.find((n) => n.id === meta.nodeSummary.interactingNodeId);
+            ui.phaseLabel.textContent = focused
+              ? `Interacting · ${focused.label}`
+              : "Interacting";
+          } else {
+            ui.phaseLabel.textContent = meta.nodeSummary.allAligned
+              ? `Level 1 · ${meta.nodeSummary.alignedCount}/${meta.nodeSummary.total} Aligned`
+              : `Level 1 · ${meta.nodeSummary.alignedCount}/${meta.nodeSummary.total} Nodes`;
+          }
         }
       },
       onTogglePause() {

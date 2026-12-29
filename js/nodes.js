@@ -44,11 +44,40 @@
         inRange: false,
       }));
       this.activeNodeId = null;
+      this.interactingNodeId = null;
       this.draggingNodeId = null;
       this.dragMoved = false;
       this.hoveredNodeId = null;
       this.bursts = [];
       this.clearInput();
+    }
+
+    isInteracting() {
+      return this.interactingNodeId !== null;
+    }
+
+    enterInteraction() {
+      if (this.interactingNodeId) {
+        return true;
+      }
+      if (!this.activeNodeId) {
+        return false;
+      }
+      const node = this.nodes.find((n) => n.id === this.activeNodeId);
+      if (!node || node.aligned || !node.inRange) {
+        return false;
+      }
+      this.interactingNodeId = node.id;
+      return true;
+    }
+
+    exitInteraction() {
+      if (!this.interactingNodeId) {
+        return false;
+      }
+      this.interactingNodeId = null;
+      this.clearInput();
+      return true;
     }
 
     clearInput() {
@@ -58,7 +87,20 @@
     }
 
     handleKeyDown(event) {
-      if (event.code === "KeyQ" || event.code === "KeyE" || event.code === "KeyZ" || event.code === "KeyX") {
+      if (!this.interactingNodeId) {
+        return false;
+      }
+      if (
+        event.code === "KeyA" ||
+        event.code === "KeyD" ||
+        event.code === "ArrowLeft" ||
+        event.code === "ArrowRight" ||
+        event.code === "KeyZ" ||
+        event.code === "KeyX"
+      ) {
+        if (event.code.startsWith("Arrow")) {
+          event.preventDefault();
+        }
         this.keys.add(event.code);
         return true;
       }
@@ -66,7 +108,14 @@
     }
 
     handleKeyUp(event) {
-      if (event.code === "KeyQ" || event.code === "KeyE" || event.code === "KeyZ" || event.code === "KeyX") {
+      if (
+        event.code === "KeyA" ||
+        event.code === "KeyD" ||
+        event.code === "ArrowLeft" ||
+        event.code === "ArrowRight" ||
+        event.code === "KeyZ" ||
+        event.code === "KeyX"
+      ) {
         this.keys.delete(event.code);
         return true;
       }
@@ -193,6 +242,7 @@
         alignedCount,
         allAligned: alignedCount === this.nodes.length,
         activeNodeId: this.activeNodeId,
+        interactingNodeId: this.interactingNodeId,
         nodes: this.nodes.map((n) => ({
           id: n.id,
           label: n.label,
@@ -225,17 +275,22 @@
 
       this.activeNodeId = nearest ? nearest.id : null;
 
-      if (nearest) {
-        let dir = 0;
-        if (this.keys.has("KeyQ") || this.keys.has("KeyZ")) {
-          dir -= 1;
-        }
-        if (this.keys.has("KeyE") || this.keys.has("KeyX")) {
-          dir += 1;
-        }
-        if (dir !== 0) {
-          nearest.angleDeg = normalizeDeg(nearest.angleDeg + dir * cfg.rotateSpeedDeg * dt);
-          this._checkAlignment(nearest, viewport);
+      if (this.interactingNodeId) {
+        const focused = this.nodes.find((n) => n.id === this.interactingNodeId);
+        if (!focused || focused.aligned || !focused.inRange) {
+          this.exitInteraction();
+        } else {
+          let dir = 0;
+          if (this.keys.has("KeyA") || this.keys.has("ArrowLeft") || this.keys.has("KeyZ")) {
+            dir -= 1;
+          }
+          if (this.keys.has("KeyD") || this.keys.has("ArrowRight") || this.keys.has("KeyX")) {
+            dir += 1;
+          }
+          if (dir !== 0) {
+            focused.angleDeg = normalizeDeg(focused.angleDeg + dir * cfg.rotateSpeedDeg * dt);
+            this._checkAlignment(focused, viewport);
+          }
         }
       }
 
@@ -256,6 +311,10 @@
         if (this.draggingNodeId === node.id) {
           this.draggingNodeId = null;
           this.dragMoved = false;
+        }
+        if (this.interactingNodeId === node.id) {
+          this.interactingNodeId = null;
+          this.clearInput();
         }
         this.bursts.push({
           x: node.nx * viewport.width,
@@ -455,19 +514,22 @@
 
       // Subtle prompt below badge when player stands near an unaligned node
       if (isActive && !node.aligned) {
-        const prompt = "Q / E: Rotate  ·  Drag / Scroll";
+        const isInteracting = this.interactingNodeId === node.id;
+        const prompt = isInteracting
+          ? "A / D or Drag: Rotate  ·  Esc / E: Exit"
+          : "Press E to Interact";
         ctx.font = '500 10px system-ui, -apple-system, "Segoe UI", sans-serif';
-        const pw = ctx.measureText(prompt).width + 12;
+        const pw = ctx.measureText(prompt).width + 14;
         const py = y - 19;
 
-        ctx.fillStyle = "rgba(8, 22, 40, 0.86)";
-        ctx.strokeStyle = "rgba(244, 225, 173, 0.42)";
+        ctx.fillStyle = isInteracting ? "rgba(18, 38, 62, 0.94)" : "rgba(8, 22, 40, 0.86)";
+        ctx.strokeStyle = isInteracting ? "rgba(124, 230, 244, 0.72)" : "rgba(244, 225, 173, 0.5)";
         ctx.beginPath();
         ctx.roundRect(x - pw / 2, py - 8, pw, 16, 4);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = "#f4e1ad";
+        ctx.fillStyle = isInteracting ? "#c7f4fc" : "#f4e1ad";
         ctx.fillText(prompt, x, py + 0.5);
       }
 
