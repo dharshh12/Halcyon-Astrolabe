@@ -68,6 +68,9 @@
       completeTime: document.getElementById("complete-time"),
       completeDawn: document.getElementById("complete-dawn"),
       completeFix: document.getElementById("complete-fix"),
+      completeTitle: document.getElementById("complete-title"),
+      completeSummary: document.getElementById("complete-summary"),
+      unlockBadge: document.getElementById("unlock-badge"),
       gameoverSummary: document.getElementById("gameover-summary"),
       btnPlay: document.getElementById("btn-play"),
       btnHowToPlay: document.getElementById("btn-how-to-play"),
@@ -228,6 +231,21 @@
       ui.playHud.hidden = state !== states.PLAYING;
 
       if (state === states.LEVEL_COMPLETE && game.levelResult) {
+        const isL2 = game.levelResult.level === 2;
+        if (ui.unlockBadge) {
+          ui.unlockBadge.textContent = isL2 ? "Voyage Complete" : "Level 2 Unlocked";
+        }
+        if (ui.completeTitle) {
+          ui.completeTitle.textContent = isL2 ? "Level 2 Complete" : "Level 1 Complete";
+        }
+        if (ui.completeSummary) {
+          ui.completeSummary.textContent = isL2
+            ? "All three astrolabe nodes are aligned and the Halcyon Fix is triangulated before dawn!"
+            : "Both astrolabe nodes are aligned and the Halcyon Fix is triangulated before dawn.";
+        }
+        if (ui.btnCompleteContinue) {
+          ui.btnCompleteContinue.textContent = isL2 ? "Play Again" : "Continue";
+        }
         if (ui.completeTime) {
           ui.completeTime.textContent = formatElapsed(game.levelResult.playTime);
         }
@@ -238,7 +256,8 @@
           ui.completeFix.textContent = game.levelResult.fixBearing || "—";
         }
       } else if (state === states.GAME_OVER && game.levelResult && ui.gameoverSummary) {
-        ui.gameoverSummary.textContent = `Dawn broke with ${game.levelResult.alignedCount}/${game.levelResult.total} nodes aligned. Give it another try!`;
+        const lvl = game.currentLevel;
+        ui.gameoverSummary.textContent = `Dawn broke on Level ${lvl} with ${game.levelResult.alignedCount}/${game.levelResult.total} nodes aligned. Give it another try!`;
       }
 
       if (state === states.PLAYING) {
@@ -453,7 +472,8 @@
         if (engine) {
           engine.setPaused(false);
         }
-        game.startLevel(game.level2Unlocked ? 2 : 1);
+        const nextLevel = game.currentLevel === 2 ? 2 : (game.level2Unlocked ? 2 : 1);
+        game.startLevel(nextLevel);
         syncPauseLabel();
       });
     }
@@ -465,7 +485,7 @@
         if (engine) {
           engine.setPaused(false);
         }
-        game.startLevel(1);
+        game.startLevel(game.currentLevel);
         syncPauseLabel();
       });
     }
