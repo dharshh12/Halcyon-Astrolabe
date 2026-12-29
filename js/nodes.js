@@ -17,11 +17,15 @@
   }
 
   class NodeManager {
-    constructor(config) {
+    constructor(config, hooks = {}) {
       this.config = config;
+      this.onNodeAligned = typeof hooks.onNodeAligned === "function" ? hooks.onNodeAligned : null;
       this.keys = new Set();
       this.nodes = [];
       this.activeNodeId = null;
+      this.draggingNodeId = null;
+      this.dragMoved = false;
+      this.hoveredNodeId = null;
       this.bursts = [];
       this.reset();
     }
@@ -40,16 +44,21 @@
         inRange: false,
       }));
       this.activeNodeId = null;
+      this.draggingNodeId = null;
+      this.dragMoved = false;
+      this.hoveredNodeId = null;
       this.bursts = [];
       this.clearInput();
     }
 
     clearInput() {
       this.keys.clear();
+      this.draggingNodeId = null;
+      this.dragMoved = false;
     }
 
     handleKeyDown(event) {
-      if (event.code === "KeyQ" || event.code === "KeyE") {
+      if (event.code === "KeyQ" || event.code === "KeyE" || event.code === "KeyZ" || event.code === "KeyX") {
         this.keys.add(event.code);
         return true;
       }
@@ -57,11 +66,97 @@
     }
 
     handleKeyUp(event) {
-      if (event.code === "KeyQ" || event.code === "KeyE") {
+      if (event.code === "KeyQ" || event.code === "KeyE" || event.code === "KeyZ" || event.code === "KeyX") {
         this.keys.delete(event.code);
         return true;
       }
       return false;
+    }
+
+    _findHitNode(px, py, viewport) {
+      const hitRadius = this.config.nodes.radius + 16;
+      for (let i = 0; i < this.nodes.length; i += 1) {
+        const node = this.nodes[i];
+        if (node.aligned || !node.inRange) {
+          continue;
+        }
+        const nx = node.nx * viewport.width;
+        const ny = node.ny * viewport.height;
+        if (Math.hypot(px - nx, py - ny) <= hitRadius) {
+          return node;
+        }
+      }
+      return null;
+    }
+
+    handlePointerDown(px, py, viewport) {
+      const node = this._findHitNode(px, py, viewport);
+      if (!node) {
+        return false;
+      }
+      this.draggingNodeId = node.id;
+      this.dragMoved = false;
+      return true;
+    }
+
+    handlePointerMove(px, py, viewport) {
+      const hovered = this._findHitNode(px, py, viewport);
+      this.hoveredNodeId = hovered ? hovered.id : null;
+
+      if (!this.draggingNodeId) {
+        return Boolean(hovered);
+      }
+
+      const node = this.nodes.find((n) => n.id === this.draggingNodeId);
+      if (!node || node.aligned) {
+        this.draggingNodeId = null;
+        return false;
+      }
+
+      const nx = node.nx * viewport.width;
+      const ny = node.ny * viewport.height;
+      if (Math.hypot(px - nx, py - ny) > 6) {
+        this.dragMoved = true;
+        const rad = Math.atan2(py - ny, px - nx);
+        node.angleDeg = normalizeDeg((rad * 180) / Math.PI + 90);
+        this._checkAlignment(node, viewport);
+      }
+      return true;
+    }
+
+    handlePointerUp(px, py, viewport) {
+      if (!this.draggingNodeId) {
+        return false;
+      }
+      const wasDrag = this.dragMoved;
+      const nodeId = this.draggingNodeId;
+      this.draggingNodeId = null;
+      this.dragMoved = false;
+
+      if (!wasDrag) {
+        const node = this.nodes.find((n) => n.id === nodeId);
+        if (node && !node.aligned && node.inRange) {
+          const dir = px < node.nx * viewport.width ? -1 : 1;
+          node.angleDeg = normalizeDeg(node.angleDeg + dir * this.config.nodes.nudgeStepDeg);
+          this._checkAlignment(node, viewport);
+        }
+      }
+      return true;
+    }
+
+    handleWheel(deltaY, viewport) {
+      const targetId = this.hoveredNodeId || this.activeNodeId;
+      if (!targetId) {
+        return false;
+      }
+      const node = this.nodes.find((n) => n.id === targetId);
+      if (!node || node.aligned || !node.inRange) {
+        return false;
+      }
+      const dir = deltaY > 0 ? 1 : -1;
+      node.angleDeg = normalizeDeg(node.angleDeg + dir * 10);
+      this._checkAlignment(node, viewport);
+      return true;
     }
 
     handleCanvasClick(px, py, viewport) {
@@ -132,10 +227,10 @@
 
       if (nearest) {
         let dir = 0;
-        if (this.keys.has("KeyQ")) {
+        if (this.keys.has("KeyQ") || this.keys.has("KeyZ")) {
           dir -= 1;
         }
-        if (this.keys.has("KeyE")) {
+        if (this.keys.has("KeyE") || this.keys.has("KeyX")) {
           dir += 1;
         }
         if (dir !== 0) {
@@ -158,12 +253,19 @@
       if (!node.aligned && angularDiffDeg(node.angleDeg, node.targetDeg) <= cfg.alignToleranceDeg) {
         node.aligned = true;
         node.angleDeg = node.targetDeg;
+        if (this.draggingNodeId === node.id) {
+          this.draggingNodeId = null;
+          this.dragMoved = false;
+        }
         this.bursts.push({
           x: node.nx * viewport.width,
           y: node.ny * viewport.height,
           age: 0,
           duration: 0.9,
         });
+        if (this.onNodeAligned) {
+          this.onNodeAligned(node, this.getSummary());
+        }
       }
     }
 
@@ -236,21 +338,22 @@
         ctx.arc(0, 0, r, 0, Math.PI * 2);
         ctx.fill();
 
-        // Circular altitude ring
+        // Rotating outer graduated altitude ring + degree ticks
+        ctx.save();
+        ctx.rotate((node.angleDeg * Math.PI) / 180);
+
         ctx.strokeStyle = node.aligned ? palette.nodeAligned : palette.nodeRing;
         ctx.lineWidth = isActive || node.aligned ? 2.1 : 1.7;
         ctx.beginPath();
         ctx.arc(0, 0, r, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Inner tick ring
         ctx.strokeStyle = node.aligned ? "rgba(158, 240, 190, 0.36)" : palette.nodeRingSoft;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.arc(0, 0, r * 0.76, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Graduated degree ticks (every 15 deg, major every 90 deg)
         for (let deg = 0; deg < 360; deg += 15) {
           const rad = compassDegToRad(deg);
           const isMajor = deg % 90 === 0;
@@ -262,6 +365,7 @@
           ctx.lineTo(Math.cos(rad) * r, Math.sin(rad) * r);
           ctx.stroke();
         }
+        ctx.restore();
 
         // Target angle marker (luminous cyan chevron/dot on outer altitude ring)
         const targetRad = compassDegToRad(node.targetDeg);
@@ -351,7 +455,7 @@
 
       // Subtle prompt below badge when player stands near an unaligned node
       if (isActive && !node.aligned) {
-        const prompt = "Q / E: Rotate  ·  Click: Step";
+        const prompt = "Q / E: Rotate  ·  Drag / Scroll";
         ctx.font = '500 10px system-ui, -apple-system, "Segoe UI", sans-serif';
         const pw = ctx.measureText(prompt).width + 12;
         const py = y - 19;

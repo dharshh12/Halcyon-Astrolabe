@@ -34,7 +34,10 @@
       this._handleKeyDown = this._handleKeyDown.bind(this);
       this._handleKeyUp = this._handleKeyUp.bind(this);
       this._handleBlur = this._handleBlur.bind(this);
-      this._handleCanvasClick = this._handleCanvasClick.bind(this);
+      this._handlePointerDown = this._handlePointerDown.bind(this);
+      this._handlePointerMove = this._handlePointerMove.bind(this);
+      this._handlePointerUp = this._handlePointerUp.bind(this);
+      this._handleWheel = this._handleWheel.bind(this);
     }
 
     init(viewport) {
@@ -53,7 +56,10 @@
       const canvas = document.getElementById(this.config.canvasId);
       if (canvas) {
         this._canvas = canvas;
-        canvas.addEventListener("click", this._handleCanvasClick);
+        canvas.addEventListener("pointerdown", this._handlePointerDown);
+        global.addEventListener("pointermove", this._handlePointerMove);
+        global.addEventListener("pointerup", this._handlePointerUp);
+        canvas.addEventListener("wheel", this._handleWheel, { passive: false });
       }
       this._notifyState();
     }
@@ -191,8 +197,11 @@
       global.removeEventListener("keydown", this._handleKeyDown);
       global.removeEventListener("keyup", this._handleKeyUp);
       global.removeEventListener("blur", this._handleBlur);
+      global.removeEventListener("pointermove", this._handlePointerMove);
+      global.removeEventListener("pointerup", this._handlePointerUp);
       if (this._canvas) {
-        this._canvas.removeEventListener("click", this._handleCanvasClick);
+        this._canvas.removeEventListener("pointerdown", this._handlePointerDown);
+        this._canvas.removeEventListener("wheel", this._handleWheel);
         this._canvas = null;
       }
     }
@@ -207,16 +216,58 @@
     _handleBlur() {
       this.player.clearInput();
       this.nodes.clearInput();
+      if (this._canvas) {
+        this._canvas.style.cursor = "default";
+      }
     }
 
-    _handleCanvasClick(event) {
+    _getCanvasPoint(event) {
+      const rect = this._canvas.getBoundingClientRect();
+      return {
+        px: event.clientX - rect.left,
+        py: event.clientY - rect.top,
+      };
+    }
+
+    _handlePointerDown(event) {
       if (this.state !== this.config.states.PLAYING || !this._canvas) {
         return;
       }
-      const rect = this._canvas.getBoundingClientRect();
-      const px = event.clientX - rect.left;
-      const py = event.clientY - rect.top;
-      this.nodes.handleCanvasClick(px, py, this.viewport);
+      const { px, py } = this._getCanvasPoint(event);
+      if (this.nodes.handlePointerDown(px, py, this.viewport)) {
+        this._canvas.style.cursor = "grabbing";
+      }
+    }
+
+    _handlePointerMove(event) {
+      if (this.state !== this.config.states.PLAYING || !this._canvas) {
+        return;
+      }
+      const { px, py } = this._getCanvasPoint(event);
+      const interactive = this.nodes.handlePointerMove(px, py, this.viewport);
+      if (this.nodes.draggingNodeId) {
+        this._canvas.style.cursor = "grabbing";
+      } else {
+        this._canvas.style.cursor = interactive ? "grab" : "default";
+      }
+    }
+
+    _handlePointerUp(event) {
+      if (!this._canvas) {
+        return;
+      }
+      const { px, py } = this._getCanvasPoint(event);
+      this.nodes.handlePointerUp(px, py, this.viewport);
+      this._canvas.style.cursor = this.nodes.hoveredNodeId ? "grab" : "default";
+    }
+
+    _handleWheel(event) {
+      if (this.state !== this.config.states.PLAYING) {
+        return;
+      }
+      if (this.nodes.handleWheel(event.deltaY, this.viewport)) {
+        event.preventDefault();
+      }
     }
 
     _handleKeyUp(event) {
