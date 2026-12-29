@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Halcyon Astrolabe — an HTML5 canvas game project." />
+    <title>Halcyon Astrolabe</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <canvas id="game-canvas" aria-label="Halcyon Astrolabe game canvas">
+        Your browser does not support the HTML5 canvas element.
+      </canvas>
+
+      <div class="hud-layer" aria-hidden="true">
+        <header class="hud-top">
+          <div class="title-badge">
+            <h1 class="game-title">Halcyon Astrolabe</h1>
+            <span class="phase-tag" id="phase-label">Phase 1 &middot; Setup</span>
+          </div>
+        </header>
+
+        <footer class="hud-bottom">
+          <span class="status-readout" id="status-readout">Initializing&hellip;</span>
+          <span class="controls-hint">Space: Pause / Resume</span>
+        </footer>
+      </div>
+
+      <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
+      <noscript>
+        <div class="error-banner">
+          JavaScript is required to run Halcyon Astrolabe.
+        </div>
+      </noscript>
+    </main>
+
+    <script src="js/config.js" defer></script>
+    <script src="js/utils.js" defer></script>
+    <script src="js/engine.js" defer></script>
+    <script src="js/game.js" defer></script>
+    <script src="js/main.js" defer></script>
+  </body>
+</html>
