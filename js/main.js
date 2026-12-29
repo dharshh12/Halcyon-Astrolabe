@@ -68,7 +68,7 @@
       }
       ui.btnPause.textContent = engine.paused ? "Resume" : "Pause";
       if (ui.phaseLabel) {
-        ui.phaseLabel.textContent = engine.paused ? "Paused" : "Active Voyage";
+        ui.phaseLabel.textContent = engine.paused ? "Paused" : "Sheltered Cove";
       }
     }
 

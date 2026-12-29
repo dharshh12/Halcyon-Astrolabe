@@ -382,7 +382,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 20px 24px;
+  padding: 14px 18px;
   pointer-events: none;
   user-select: none;
 }
