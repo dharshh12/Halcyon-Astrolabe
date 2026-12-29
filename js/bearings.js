@@ -43,6 +43,7 @@
       this.progress = 0; // 0..1
       this.beaconStars = [
         { id: "lyra-star", label: "Vega", nodeId: "lyra", nx: 0.525, ny: 0.145, color: "#9eeeff" },
+        { id: "altair-star", label: "Altair", nodeId: "altair", nx: 0.385, ny: 0.115, color: "#b6f8d2" },
         { id: "vela-star", label: "Canopus", nodeId: "vela", nx: 0.245, ny: 0.165, color: "#ffe7ad" },
       ];
     }
@@ -60,7 +61,7 @@
 
       if (nodes.length >= 2) {
         const n1 = nodes[0];
-        const n2 = nodes[1];
+        const n2 = nodes[nodes.length - 1];
         const p1 = { x: n1.nx * w, y: n1.ny * h };
         const p2 = { x: n2.nx * w, y: n2.ny * h };
         const d1 = compassDegToUnitVector(n1.targetDeg);
@@ -109,11 +110,14 @@
       const nodes = nodeManager.nodes;
       const summary = this.compute(nodeManager, viewport);
 
-      // 1. Subtle guide stars in the upper sky linked to each astrolabe node
+      // 1. Subtle guide stars in the upper sky linked to each active astrolabe node
       for (let i = 0; i < this.beaconStars.length; i += 1) {
         const s = this.beaconStars[i];
         const node = nodes.find((n) => n.id === s.nodeId);
-        const aligned = Boolean(node && node.aligned);
+        if (!node) {
+          continue;
+        }
+        const aligned = Boolean(node.aligned);
         const sx = s.nx * w;
         const sy = s.ny * h;
         const pulse = 0.78 + 0.22 * Math.sin(elapsedTime * 2.4 + i * 2.1);

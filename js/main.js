@@ -51,7 +51,10 @@
       hudObjective: document.getElementById("hud-objective"),
       hudInstructions: document.getElementById("hud-instructions"),
       statusLyra: document.getElementById("status-lyra"),
+      statusAltair: document.getElementById("status-altair"),
       statusVela: document.getElementById("status-vela"),
+      bearingRowAltair: document.getElementById("bearing-row-altair"),
+      bearingAltair: document.getElementById("bearing-altair"),
       phaseLabel: document.getElementById("phase-label"),
       exitMessage: document.getElementById("exit-message"),
       completeTime: document.getElementById("complete-time"),
@@ -112,10 +115,18 @@
       }
 
       const lyra = summary.bearings.find((b) => b.id === "lyra");
+      const altair = summary.bearings.find((b) => b.id === "altair");
       const vela = summary.bearings.find((b) => b.id === "vela");
+      if (ui.bearingRowAltair) {
+        ui.bearingRowAltair.hidden = !altair;
+      }
       if (ui.bearingLyra && lyra) {
         ui.bearingLyra.textContent = lyra.aligned ? `${lyra.target} ✓` : `${lyra.current} → ${lyra.target}`;
         ui.bearingLyra.classList.toggle("bearing-value--aligned", lyra.aligned);
+      }
+      if (ui.bearingAltair && altair) {
+        ui.bearingAltair.textContent = altair.aligned ? `${altair.target} ✓` : `${altair.current} → ${altair.target}`;
+        ui.bearingAltair.classList.toggle("bearing-value--aligned", altair.aligned);
       }
       if (ui.bearingVela && vela) {
         ui.bearingVela.textContent = vela.aligned ? `${vela.target} ✓` : `${vela.current} → ${vela.target}`;
@@ -128,8 +139,10 @@
 
       if (nodeSummary) {
         const lyraNode = nodeSummary.nodes.find((n) => n.id === "lyra");
+        const altairNode = nodeSummary.nodes.find((n) => n.id === "altair");
         const velaNode = nodeSummary.nodes.find((n) => n.id === "vela");
         updateNodeStatusPill(ui.statusLyra, lyraNode, nodeSummary.interactingNodeId);
+        updateNodeStatusPill(ui.statusAltair, altairNode, nodeSummary.interactingNodeId);
         updateNodeStatusPill(ui.statusVela, velaNode, nodeSummary.interactingNodeId);
 
         if (ui.hudObjective) {

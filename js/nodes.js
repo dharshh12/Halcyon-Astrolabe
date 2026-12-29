@@ -19,10 +19,12 @@
   class NodeManager {
     constructor(config, hooks = {}) {
       this.config = config;
+      this.level = 1;
       this.onNodeAligned = typeof hooks.onNodeAligned === "function" ? hooks.onNodeAligned : null;
       this.keys = new Set();
       this.nodes = [];
       this.activeNodeId = null;
+      this.interactingNodeId = null;
       this.draggingNodeId = null;
       this.dragMoved = false;
       this.hoveredNodeId = null;
@@ -30,9 +32,14 @@
       this.reset();
     }
 
+    setLevel(levelNum) {
+      this.level = levelNum === 2 ? 2 : 1;
+      this.reset();
+    }
+
     reset() {
-      const specs = this.config.nodes.level1;
-      this.nodes = specs.map((spec) => ({
+      const specs = this.level === 2 ? this.config.nodes.level2 : this.config.nodes.level1;
+      this.nodes = specs.map((spec, idx) => ({
         id: spec.id,
         label: spec.label,
         nx: spec.nx,
@@ -40,7 +47,7 @@
         angleDeg: normalizeDeg(spec.startDeg),
         targetDeg: normalizeDeg(spec.targetDeg),
         aligned: false,
-        pulsePhase: spec.id === "lyra" ? 0 : Math.PI * 0.8,
+        pulsePhase: idx * 1.1,
         inRange: false,
       }));
       this.activeNodeId = null;
