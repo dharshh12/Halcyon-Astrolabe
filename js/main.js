@@ -282,6 +282,9 @@
         if (meta.bearingSummary) {
           updateBearingHud(meta.bearingSummary, meta.nodeSummary);
         }
+        if (ui.hudInstructions && meta.navStatus && meta.navStatus.anyBlocked && meta.nodeSummary && !meta.nodeSummary.interactingNodeId) {
+          ui.hudInstructions.textContent = `⚠ Eddy blocking ${meta.navStatus.targetLabel} — follow safe detour`;
+        }
         if (ui.dawnReadout && typeof meta.dawnRemaining === "number") {
           ui.dawnReadout.textContent = `Dawn · ${formatElapsed(meta.dawnRemaining)}`;
           ui.dawnReadout.classList.toggle("dawn-readout--urgent", meta.dawnRemaining <= 20);

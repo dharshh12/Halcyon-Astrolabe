@@ -175,6 +175,128 @@
       }
     }
 
+    /**
+     * Checks whether the direct path between `from` and `to` is blocked by an
+     * active moon-tide eddy and computes a safe detour waypoint inside bounds.
+     */
+    getNavigationStatus(from, to, width, height) {
+      const eddies = this.getActiveEddies(width, height);
+      if (eddies.length === 0) {
+        return { blocked: false, eddyId: null, detour: null };
+      }
+
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const lenSq = dx * dx + dy * dy;
+
+      for (let i = 0; i < eddies.length; i += 1) {
+        const ed = eddies[i];
+        const t = lenSq > 0.0001
+          ? Halcyon.utils.clamp(((ed.x - from.x) * dx + (ed.y - from.y) * dy) / lenSq, 0, 1)
+          : 0;
+        const closestX = from.x + dx * t;
+        const closestY = from.y + dy * t;
+        const dist = Math.hypot(ed.x - closestX, ed.y - closestY);
+        const safeR = ed.r + 22;
+
+        if (dist < safeR) {
+          const midX = (from.x + to.x) * 0.5;
+          const detourY = Math.min(height * 0.915, ed.y + ed.r + 34);
+          return {
+            blocked: true,
+            eddyId: ed.id,
+            detour: { x: midX, y: detourY },
+          };
+        }
+      }
+
+      return { blocked: false, eddyId: null, detour: null };
+    }
+
+    renderNavigation(ctx, playerPos, nodeManager, viewport) {
+      if (this.level !== 2 || !playerPos || !nodeManager) {
+        return { anyBlocked: false, targetLabel: null };
+      }
+
+      const w = viewport.width;
+      const h = viewport.height;
+      let nearest = null;
+      let nearestDist = Infinity;
+
+      for (let i = 0; i < nodeManager.nodes.length; i += 1) {
+        const n = nodeManager.nodes[i];
+        if (n.aligned) {
+          continue;
+        }
+        const nx = n.nx * w;
+        const ny = n.ny * h;
+        const d = Math.hypot(playerPos.x - nx, playerPos.y - ny);
+        if (d < nearestDist) {
+          nearestDist = d;
+          nearest = { node: n, x: nx, y: ny };
+        }
+      }
+
+      if (!nearest || nearestDist < 70) {
+        return { anyBlocked: false, targetLabel: null };
+      }
+
+      const status = this.getNavigationStatus(playerPos, nearest, w, h);
+      ctx.save();
+
+      if (status.blocked && status.detour) {
+        // Blocked direct path (coral dashed)
+        ctx.strokeStyle = "rgba(255, 138, 112, 0.52)";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(playerPos.x, playerPos.y);
+        ctx.lineTo(nearest.x, nearest.y);
+        ctx.stroke();
+
+        // Safe detour arc around the eddy (emerald-cyan dashed)
+        ctx.strokeStyle = "rgba(158, 240, 190, 0.58)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(playerPos.x, playerPos.y);
+        ctx.quadraticCurveTo(status.detour.x, status.detour.y, nearest.x, nearest.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Warning label near detour curve
+        const lx = status.detour.x;
+        const ly = status.detour.y + 4;
+        ctx.font = '600 9.5px ui-monospace, "Cascadia Code", Menlo, monospace';
+        const txt = "Safe Detour · Eddy Blocking";
+        const tw = ctx.measureText(txt).width + 10;
+        ctx.fillStyle = "rgba(56, 22, 24, 0.82)";
+        ctx.strokeStyle = "rgba(255, 152, 118, 0.58)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(lx - tw / 2, ly - 8, tw, 16, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#ffd1b8";
+        ctx.fillText(txt, lx, ly + 0.5);
+      } else {
+        // Subtle clear guide line to nearest unaligned node
+        ctx.strokeStyle = "rgba(158, 240, 190, 0.16)";
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 8]);
+        ctx.beginPath();
+        ctx.moveTo(playerPos.x, playerPos.y);
+        ctx.lineTo(nearest.x, nearest.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.restore();
+      return { anyBlocked: status.blocked, targetLabel: nearest.node.label };
+    }
+
     getActiveEddies(width, height) {
       if (this.level !== 2) {
         return [];

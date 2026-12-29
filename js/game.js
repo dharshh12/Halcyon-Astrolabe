@@ -272,8 +272,17 @@
         this._renderAstrolabeReticle(ctx, layout.coveCenter, width, height, meta.paused, this.focusBlend);
       }
 
+      let navStatus = { anyBlocked: false, targetLabel: null };
       if (this.state === this.config.states.PLAYING || this.state === this.config.states.LEVEL_COMPLETE || this.state === this.config.states.GAME_OVER) {
         this.bearings.render(ctx, this.nodes, this.viewport, meta.elapsedTime);
+        if (this.state === this.config.states.PLAYING && this.currentLevel === 2) {
+          navStatus = this.cove.renderNavigation(
+            ctx,
+            this.player.getPosition(width, height),
+            this.nodes,
+            this.viewport
+          );
+        }
         this.nodes.render(ctx, width, height, meta.elapsedTime);
         this.player.render(ctx, width, height, meta.elapsedTime, meta.paused);
       }
@@ -289,6 +298,7 @@
           nodeSummary: this.nodes.getSummary(),
           bearingSummary: this.bearings.compute(this.nodes, this.viewport),
           batteryState: this.player.getBatteryState(),
+          navStatus,
         });
       }
     }
