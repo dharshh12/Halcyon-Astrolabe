@@ -68,7 +68,14 @@
       }
       ui.btnPause.textContent = engine.paused ? "Resume" : "Pause";
       if (ui.phaseLabel) {
-        ui.phaseLabel.textContent = engine.paused ? "Paused" : "Sheltered Cove";
+        if (engine.paused) {
+          ui.phaseLabel.textContent = "Paused";
+        } else {
+          const summary = game.getNodeSummary();
+          ui.phaseLabel.textContent = summary.allAligned
+            ? `Level 1 · ${summary.alignedCount}/${summary.total} Aligned`
+            : `Level 1 · ${summary.alignedCount}/${summary.total} Nodes`;
+        }
       }
     }
 
@@ -109,12 +116,18 @@
         const fpsLabel = Math.round(meta.fps);
         const timerLabel = formatElapsed(meta.playTime);
         ui.statusReadout.textContent = `${stateLabel} · ${timerLabel} · ${fpsLabel} FPS`;
+        if (ui.phaseLabel && !meta.paused && meta.nodeSummary) {
+          ui.phaseLabel.textContent = meta.nodeSummary.allAligned
+            ? `Level 1 · ${meta.nodeSummary.alignedCount}/${meta.nodeSummary.total} Aligned`
+            : `Level 1 · ${meta.nodeSummary.alignedCount}/${meta.nodeSummary.total} Nodes`;
+        }
       },
       onTogglePause() {
         if (engine) {
           engine.togglePause();
           if (engine.paused) {
             game.player.clearInput();
+            game.nodes.clearInput();
           }
           syncPauseLabel();
         }
@@ -196,6 +209,7 @@
         engine.togglePause();
         if (engine.paused) {
           game.player.clearInput();
+          game.nodes.clearInput();
         }
         syncPauseLabel();
       }

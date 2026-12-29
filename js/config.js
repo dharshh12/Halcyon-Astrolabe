@@ -6,8 +6,8 @@
   Halcyon.CONFIG = Object.freeze({
     title: "Halcyon Astrolabe",
     subtitle: "Chart the quiet tides beneath the stars",
-    version: "0.4.0",
-    phase: "Phase 4 · Player Creation",
+    version: "0.5.0",
+    phase: "Phase 5 · Astrolabe Nodes",
     canvasId: "game-canvas",
     statusReadoutId: "status-readout",
     errorBannerId: "error-banner",
@@ -76,6 +76,37 @@
       playerLantern: "#ffe19c",
       playerLanternGlow: "rgba(255, 204, 118, 0.34)",
       playerFootprint: "rgba(6, 16, 28, 0.38)",
+      nodeRing: "#d8b36a",
+      nodeRingSoft: "rgba(216, 179, 106, 0.32)",
+      nodeTarget: "#7ce6f4",
+      nodeTargetGlow: "rgba(124, 230, 244, 0.36)",
+      nodeAligned: "#9ef0be",
+      nodeAlignedGlow: "rgba(158, 240, 190, 0.38)",
+    }),
+    nodes: Object.freeze({
+      radius: 28,
+      interactRadius: 88,
+      rotateSpeedDeg: 78, // degrees per second
+      nudgeStepDeg: 15,
+      alignToleranceDeg: 10,
+      level1: Object.freeze([
+        Object.freeze({
+          id: "lyra",
+          label: "Lyra",
+          nx: 0.285,
+          ny: 0.775,
+          startDeg: 215,
+          targetDeg: 45,
+        }),
+        Object.freeze({
+          id: "vela",
+          label: "Vela",
+          nx: 0.72,
+          ny: 0.765,
+          startDeg: 130,
+          targetDeg: 300,
+        }),
+      ]),
     }),
     player: Object.freeze({
       spawnX: 0.5,

@@ -15,6 +15,7 @@
       this.viewport = { width: 1, height: 1, dpr: 1 };
       this.cove = new Halcyon.Cove(config);
       this.player = new Halcyon.Player(config);
+      this.nodes = new Halcyon.NodeManager(config);
       this.stars = [];
       this.shootingStar = null;
       this.nextShootingStarIn = 4.2;
@@ -33,6 +34,7 @@
       this._handleKeyDown = this._handleKeyDown.bind(this);
       this._handleKeyUp = this._handleKeyUp.bind(this);
       this._handleBlur = this._handleBlur.bind(this);
+      this._handleCanvasClick = this._handleCanvasClick.bind(this);
     }
 
     init(viewport) {
@@ -40,6 +42,7 @@
       this.stars = this._createStars(this.config.starCount, this.config.starSeed);
       this.cove.init();
       this.player.reset();
+      this.nodes.reset();
       this.initialized = true;
       this.hudTimer = this.config.hudUpdateInterval;
       this.focusBlend = this.state === this.config.states.PLAYING ? 1 : 0;
@@ -47,6 +50,11 @@
       global.addEventListener("keydown", this._handleKeyDown);
       global.addEventListener("keyup", this._handleKeyUp);
       global.addEventListener("blur", this._handleBlur);
+      const canvas = document.getElementById(this.config.canvasId);
+      if (canvas) {
+        this._canvas = canvas;
+        canvas.addEventListener("click", this._handleCanvasClick);
+      }
       this._notifyState();
     }
 
@@ -62,8 +70,10 @@
       if (nextState === this.config.states.PLAYING && prevState !== this.config.states.PLAYING) {
         this.playTime = 0;
         this.player.reset();
+        this.nodes.reset();
       } else {
         this.player.clearInput();
+        this.nodes.clearInput();
       }
 
       this.hudTimer = this.config.hudUpdateInterval;
@@ -76,6 +86,10 @@
 
     getCoveLayout() {
       return this.cove.getLayout(this.viewport.width, this.viewport.height);
+    }
+
+    getNodeSummary() {
+      return this.nodes.getSummary();
     }
 
     getPlayerState() {
@@ -124,6 +138,8 @@
 
       if (isPlaying) {
         this.player.update(dt, this.cove, this.viewport);
+        const pos = this.player.getPosition(this.viewport.width, this.viewport.height);
+        this.nodes.update(dt, pos, this.viewport);
       }
     }
 
@@ -155,6 +171,7 @@
       }
 
       if (this.state === this.config.states.PLAYING) {
+        this.nodes.render(ctx, width, height, meta.elapsedTime);
         this.player.render(ctx, width, height, meta.elapsedTime, meta.paused);
       }
 
@@ -165,6 +182,7 @@
           ...meta,
           state: this.state,
           playTime: this.playTime,
+          nodeSummary: this.nodes.getSummary(),
         });
       }
     }
@@ -173,6 +191,10 @@
       global.removeEventListener("keydown", this._handleKeyDown);
       global.removeEventListener("keyup", this._handleKeyUp);
       global.removeEventListener("blur", this._handleBlur);
+      if (this._canvas) {
+        this._canvas.removeEventListener("click", this._handleCanvasClick);
+        this._canvas = null;
+      }
     }
 
     _notifyState() {
@@ -184,15 +206,32 @@
 
     _handleBlur() {
       this.player.clearInput();
+      this.nodes.clearInput();
+    }
+
+    _handleCanvasClick(event) {
+      if (this.state !== this.config.states.PLAYING || !this._canvas) {
+        return;
+      }
+      const rect = this._canvas.getBoundingClientRect();
+      const px = event.clientX - rect.left;
+      const py = event.clientY - rect.top;
+      this.nodes.handleCanvasClick(px, py, this.viewport);
     }
 
     _handleKeyUp(event) {
       this.player.handleKeyUp(event);
+      this.nodes.handleKeyUp(event);
     }
 
     _handleKeyDown(event) {
-      if (this.state === this.config.states.PLAYING && this.player.handleKeyDown(event)) {
-        return;
+      if (this.state === this.config.states.PLAYING) {
+        if (this.player.handleKeyDown(event)) {
+          return;
+        }
+        if (this.nodes.handleKeyDown(event)) {
+          return;
+        }
       }
 
       if (event.repeat) {
