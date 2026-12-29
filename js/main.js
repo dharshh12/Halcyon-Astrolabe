@@ -12,8 +12,16 @@
     document.documentElement.dataset.gameStatus = "error";
   }
 
+  function formatElapsed(seconds) {
+    const total = Math.max(0, Math.floor(seconds));
+    const mins = Math.floor(total / 60);
+    const secs = total % 60;
+    return `${mins}:${String(secs).padStart(2, "0")}`;
+  }
+
   function bootstrap() {
     const config = Halcyon.CONFIG;
+    const { states } = config;
     const canvas = document.getElementById(config.canvasId);
 
     if (!canvas) {
@@ -31,25 +39,162 @@
       return;
     }
 
-    const statusReadout = document.getElementById(config.statusReadoutId);
+    const ui = {
+      menuScreen: document.getElementById("menu-screen"),
+      howtoScreen: document.getElementById("howto-screen"),
+      exitScreen: document.getElementById("exit-screen"),
+      playHud: document.getElementById("play-hud"),
+      statusReadout: document.getElementById(config.statusReadoutId),
+      phaseLabel: document.getElementById("phase-label"),
+      exitMessage: document.getElementById("exit-message"),
+      btnPlay: document.getElementById("btn-play"),
+      btnHowToPlay: document.getElementById("btn-how-to-play"),
+      btnExit: document.getElementById("btn-exit"),
+      btnHowToClose: document.getElementById("btn-howto-close"),
+      btnHowToBack: document.getElementById("btn-howto-back"),
+      btnHowToPlayNow: document.getElementById("btn-howto-play"),
+      btnExitReturn: document.getElementById("btn-exit-return"),
+      btnPause: document.getElementById("btn-pause"),
+      btnReturnMenu: document.getElementById("btn-return-menu"),
+    };
+
     let engine = null;
+    let lastFocusedMenuBtn = ui.btnPlay;
+    let hasShownInitialScreen = false;
+
+    function syncPauseLabel() {
+      if (!ui.btnPause || !engine) {
+        return;
+      }
+      ui.btnPause.textContent = engine.paused ? "Resume" : "Pause";
+      if (ui.phaseLabel) {
+        ui.phaseLabel.textContent = engine.paused ? "Paused" : "Active Voyage";
+      }
+    }
+
+    function syncScreens(state) {
+      ui.menuScreen.hidden = state !== states.MENU;
+      ui.howtoScreen.hidden = state !== states.HOW_TO_PLAY;
+      ui.exitScreen.hidden = state !== states.EXIT;
+      ui.playHud.hidden = state !== states.PLAYING;
+
+      if (state === states.PLAYING) {
+        syncPauseLabel();
+      } else if (engine && engine.paused) {
+        engine.setPaused(false);
+        syncPauseLabel();
+      }
+
+      if (!hasShownInitialScreen) {
+        hasShownInitialScreen = true;
+        return;
+      }
+
+      if (state === states.HOW_TO_PLAY && ui.btnHowToBack) {
+        ui.btnHowToBack.focus({ preventScroll: true });
+      } else if (state === states.EXIT && ui.btnExitReturn) {
+        ui.btnExitReturn.focus({ preventScroll: true });
+      } else if (state === states.MENU && lastFocusedMenuBtn) {
+        lastFocusedMenuBtn.focus({ preventScroll: true });
+      }
+    }
 
     const game = new Halcyon.Game(config, {
+      onStateChange: syncScreens,
       onHudUpdate(meta) {
-        if (!statusReadout) {
+        if (!ui.statusReadout || meta.state !== states.PLAYING) {
           return;
         }
         const stateLabel = meta.paused ? "Paused" : "Running";
         const fpsLabel = Math.round(meta.fps);
-        const { width, height } = meta.viewport;
-        statusReadout.textContent = `${stateLabel} · ${width}×${height} · ${fpsLabel} FPS`;
+        const timerLabel = formatElapsed(meta.playTime);
+        ui.statusReadout.textContent = `${stateLabel} · ${timerLabel} · ${fpsLabel} FPS`;
       },
       onTogglePause() {
         if (engine) {
           engine.togglePause();
+          syncPauseLabel();
+        }
+      },
+      onEscape(currentState) {
+        if (currentState === states.HOW_TO_PLAY || currentState === states.EXIT) {
+          game.setState(states.MENU);
+        } else if (currentState === states.PLAYING) {
+          game.setState(states.MENU);
         }
       },
     });
+
+    function startPlay() {
+      lastFocusedMenuBtn = ui.btnPlay;
+      if (engine) {
+        engine.setPaused(false);
+      }
+      game.setState(states.PLAYING);
+      syncPauseLabel();
+    }
+
+    function openHowToPlay() {
+      lastFocusedMenuBtn = ui.btnHowToPlay;
+      game.setState(states.HOW_TO_PLAY);
+    }
+
+    function triggerExit() {
+      lastFocusedMenuBtn = ui.btnExit;
+      // Attempt closing only when allowed by browsers (script-opened windows)
+      let attemptedClose = false;
+      try {
+        if (global.opener && !global.opener.closed) {
+          attemptedClose = true;
+          global.close();
+        }
+      } catch (_error) {
+        attemptedClose = false;
+      }
+
+      if (ui.exitMessage) {
+        ui.exitMessage.textContent = attemptedClose
+          ? "Closing window… If this tab stays open, you may safely close it now."
+          : "You have exited Halcyon Astrolabe. Your browser prevents scripts from closing this tab automatically, so you may safely close it now.";
+      }
+
+      game.setState(states.EXIT);
+    }
+
+    function returnToMenu() {
+      if (engine) {
+        engine.setPaused(false);
+      }
+      game.setState(states.MENU);
+      syncPauseLabel();
+    }
+
+    // Main menu buttons
+    ui.btnPlay.addEventListener("click", startPlay);
+    ui.btnHowToPlay.addEventListener("click", openHowToPlay);
+    ui.btnExit.addEventListener("click", triggerExit);
+
+    // How to Play controls
+    ui.btnHowToClose.addEventListener("click", returnToMenu);
+    ui.btnHowToBack.addEventListener("click", returnToMenu);
+    ui.btnHowToPlayNow.addEventListener("click", startPlay);
+    ui.howtoScreen.addEventListener("click", (event) => {
+      if (event.target === ui.howtoScreen) {
+        returnToMenu();
+      }
+    });
+
+    // Exit overlay controls
+    ui.btnExitReturn.addEventListener("click", returnToMenu);
+
+    // Active play HUD controls
+    ui.btnPause.addEventListener("click", () => {
+      if (engine) {
+        engine.togglePause();
+        syncPauseLabel();
+      }
+    });
+    ui.btnReturnMenu.addEventListener("click", returnToMenu);
 
     engine = new Halcyon.Engine({
       canvas,

@@ -1,29 +1,194 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-game-screen="menu">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Halcyon Astrolabe — an HTML5 canvas game project." />
+    <meta
+      name="description"
+      content="Halcyon Astrolabe — a starry-night ocean celestial navigation game."
+    />
     <title>Halcyon Astrolabe</title>
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
     <main class="game-shell">
-      <canvas id="game-canvas" aria-label="Halcyon Astrolabe game canvas">
+      <canvas id="game-canvas" aria-label="Halcyon Astrolabe starry-night ocean canvas">
         Your browser does not support the HTML5 canvas element.
       </canvas>
 
-      <div class="hud-layer" aria-hidden="true">
+      <!-- Main Menu Overlay -->
+      <section
+        id="menu-screen"
+        class="screen-overlay menu-overlay"
+        aria-labelledby="menu-title"
+      >
+        <div class="menu-panel">
+          <div class="menu-emblem" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+              <circle cx="14" cy="14" r="10.5" stroke="currentColor" stroke-width="1.2" opacity="0.65" />
+              <circle cx="14" cy="14" r="5" stroke="currentColor" stroke-width="1" opacity="0.45" />
+              <path
+                d="M14 1.5L15.8 12.2L26.5 14L15.8 15.8L14 26.5L12.2 15.8L1.5 14L12.2 12.2L14 1.5Z"
+                fill="currentColor"
+              />
+            </svg>
+          </div>
+
+          <h1 id="menu-title" class="menu-title">Halcyon Astrolabe</h1>
+          <p class="menu-subtitle">Chart the quiet tides beneath the stars</p>
+
+          <div class="menu-divider" aria-hidden="true">
+            <span class="divider-line"></span>
+            <span class="divider-diamond"></span>
+            <span class="divider-line"></span>
+          </div>
+
+          <nav class="menu-actions" aria-label="Main Menu">
+            <button id="btn-play" class="menu-btn menu-btn--primary" type="button">
+              <svg class="btn-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M4.2 2.8L13 8L4.2 13.2V2.8Z" fill="currentColor" />
+              </svg>
+              <span>Play</span>
+            </button>
+
+            <button id="btn-how-to-play" class="menu-btn menu-btn--secondary" type="button">
+              <svg class="btn-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.4" />
+                <path
+                  d="M6.25 6.1C6.25 5.15 7.02 4.45 8 4.45C8.98 4.45 9.75 5.1 9.75 6C9.75 6.85 9.05 7.22 8.45 7.62C8.02 7.9 7.9 8.2 7.9 8.8V9.1"
+                  stroke="currentColor"
+                  stroke-width="1.4"
+                  stroke-linecap="round"
+                />
+                <circle cx="7.95" cy="11.35" r="0.85" fill="currentColor" />
+              </svg>
+              <span>How to Play</span>
+            </button>
+
+            <button id="btn-exit" class="menu-btn menu-btn--tertiary" type="button">
+              <svg class="btn-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path
+                  d="M6.5 2.75H3.75C3.2 2.75 2.75 3.2 2.75 3.75V12.25C2.75 12.8 3.2 13.25 3.75 13.25H6.5"
+                  stroke="currentColor"
+                  stroke-width="1.4"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M10.5 5.25L13.25 8L10.5 10.75M6 8H13"
+                  stroke="currentColor"
+                  stroke-width="1.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span>Exit</span>
+            </button>
+          </nav>
+
+          <p class="menu-footer-note">Phase 2 &middot; v0.2.0</p>
+        </div>
+      </section>
+
+      <!-- How to Play Modal -->
+      <section
+        id="howto-screen"
+        class="screen-overlay modal-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="howto-title"
+        hidden
+      >
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2 id="howto-title" class="modal-title">How to Play</h2>
+            <button
+              id="btn-howto-close"
+              class="icon-close-btn"
+              type="button"
+              aria-label="Close How to Play"
+            >
+              &times;
+            </button>
+          </div>
+
+          <p class="modal-lead">
+            Navigate the calm midnight sea by observing the brass rings of the Halcyon
+            Astrolabe above the moonlit horizon.
+          </p>
+
+          <div class="howto-grid">
+            <div class="howto-item">
+              <span class="howto-key">Objective</span>
+              <p class="howto-desc">
+                Follow the rotating outer, ecliptic, and inner alidade rings as you prepare to
+                align star bearings across the night ocean.
+              </p>
+            </div>
+            <div class="howto-item">
+              <span class="howto-key">Space</span>
+              <p class="howto-desc">Pause or resume the celestial simulation while playing.</p>
+            </div>
+            <div class="howto-item">
+              <span class="howto-key">Esc</span>
+              <p class="howto-desc">Close this guide or return to the Main Menu.</p>
+            </div>
+            <div class="howto-item">
+              <span class="howto-key">Tab / Enter</span>
+              <p class="howto-desc">Move between menu buttons and activate your selection.</p>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="btn-howto-back" class="menu-btn menu-btn--secondary" type="button">
+              Back to Menu
+            </button>
+            <button id="btn-howto-play" class="menu-btn menu-btn--primary" type="button">
+              Play Now
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Exit Overlay -->
+      <section
+        id="exit-screen"
+        class="screen-overlay modal-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="exit-title"
+        hidden
+      >
+        <div class="modal-card modal-card--compact">
+          <h2 id="exit-title" class="modal-title">Fair Winds &amp; Calm Seas</h2>
+          <p class="modal-lead" id="exit-message">
+            You have exited Halcyon Astrolabe. Your browser prevents scripts from closing this
+            tab automatically, so you may safely close it now.
+          </p>
+          <div class="modal-actions modal-actions--center">
+            <button id="btn-exit-return" class="menu-btn menu-btn--primary" type="button">
+              Return to Menu
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active Gameplay HUD -->
+      <div id="play-hud" class="hud-layer" hidden>
         <header class="hud-top">
           <div class="title-badge">
-            <h1 class="game-title">Halcyon Astrolabe</h1>
-            <span class="phase-tag" id="phase-label">Phase 1 &middot; Setup</span>
+            <span class="game-title">Halcyon Astrolabe</span>
+            <span class="phase-tag" id="phase-label">Active Voyage</span>
+          </div>
+
+          <div class="hud-controls">
+            <button id="btn-pause" class="hud-btn" type="button">Pause</button>
+            <button id="btn-return-menu" class="hud-btn" type="button">Menu</button>
           </div>
         </header>
 
         <footer class="hud-bottom">
-          <span class="status-readout" id="status-readout">Initializing&hellip;</span>
-          <span class="controls-hint">Space: Pause / Resume</span>
+          <span class="status-readout" id="status-readout">Running&hellip;</span>
+          <span class="controls-hint">Space: Pause &middot; Esc: Menu</span>
         </footer>
       </div>
 
