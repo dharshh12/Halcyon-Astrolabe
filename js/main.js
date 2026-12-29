@@ -366,7 +366,13 @@
       ui.btnGameoverMenu.addEventListener("click", returnToMenu);
     }
     if (ui.btnGameoverRetry) {
-      ui.btnGameoverRetry.addEventListener("click", startPlay);
+      ui.btnGameoverRetry.addEventListener("click", () => {
+        if (engine) {
+          engine.setPaused(false);
+        }
+        game.startLevel(1);
+        syncPauseLabel();
+      });
     }
 
     // Active play HUD controls

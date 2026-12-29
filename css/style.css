@@ -672,6 +672,21 @@ body {
   border: 1px solid rgba(158, 240, 190, 0.5);
 }
 
+.fail-badge {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffd1b8;
+  background: rgba(96, 36, 32, 0.58);
+  border: 1px solid rgba(255, 152, 118, 0.52);
+}
+
 /* Error Banner */
 .error-banner {
   position: absolute;
