@@ -764,6 +764,32 @@ body {
   text-align: center;
 }
 
+.l2-status-rows {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(154, 198, 232, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.l2-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+}
+
+.l2-status-label {
+  color: var(--text-muted);
+}
+
+.node-status-pill--warn {
+  background: rgba(255, 138, 112, 0.22);
+  color: #ffd1b8;
+}
+
 /* Error Banner */
 .error-banner {
   position: absolute;

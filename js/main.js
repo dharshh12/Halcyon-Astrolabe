@@ -61,6 +61,8 @@
       batteryAFill: document.getElementById("battery-a-fill"),
       batteryBFill: document.getElementById("battery-b-fill"),
       batteryHint: document.getElementById("battery-hint"),
+      dashStatusPill: document.getElementById("dash-status-pill"),
+      eddyStatusPill: document.getElementById("eddy-status-pill"),
       phaseLabel: document.getElementById("phase-label"),
       exitMessage: document.getElementById("exit-message"),
       completeTime: document.getElementById("complete-time"),
@@ -171,7 +173,9 @@
               ? `1/2 aligned — approach ${remaining.label} (${remaining.targetDeg}°).`
               : "Align the remaining astrolabe node before dawn.";
           } else {
-            ui.hudObjective.textContent = config.level1.goalHint;
+            ui.hudObjective.textContent = game.currentLevel === 2
+              ? config.level2.goalHint
+              : config.level1.goalHint;
           }
         }
 
@@ -321,6 +325,40 @@
                   : b.canDash
                     ? "Hold Shift while moving to Dash"
                     : "Recharging — insufficient energy";
+            }
+            if (ui.dashStatusPill) {
+              ui.dashStatusPill.classList.remove(
+                "node-status-pill--aligned",
+                "node-status-pill--active",
+                "node-status-pill--warn"
+              );
+              if (b.isDashing) {
+                ui.dashStatusPill.textContent = "Dashing";
+                ui.dashStatusPill.classList.add("node-status-pill--active");
+              } else if (b.cooldown > 0) {
+                ui.dashStatusPill.textContent = `CD ${b.cooldown.toFixed(1)}s`;
+                ui.dashStatusPill.classList.add("node-status-pill--warn");
+              } else if (b.canDash) {
+                ui.dashStatusPill.textContent = "Ready";
+                ui.dashStatusPill.classList.add("node-status-pill--aligned");
+              } else {
+                ui.dashStatusPill.textContent = "Low Energy";
+                ui.dashStatusPill.classList.add("node-status-pill--warn");
+              }
+            }
+            if (ui.eddyStatusPill) {
+              ui.eddyStatusPill.classList.remove(
+                "node-status-pill--aligned",
+                "node-status-pill--active",
+                "node-status-pill--warn"
+              );
+              if (meta.navStatus && meta.navStatus.anyBlocked) {
+                ui.eddyStatusPill.textContent = `Blocking ${meta.navStatus.targetLabel}`;
+                ui.eddyStatusPill.classList.add("node-status-pill--warn");
+              } else {
+                ui.eddyStatusPill.textContent = "Active · Clear";
+                ui.eddyStatusPill.classList.add("node-status-pill--active");
+              }
             }
           }
         }
